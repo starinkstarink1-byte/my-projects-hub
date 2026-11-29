@@ -26,11 +26,12 @@ M0 — Foundation.
 - Dedicated foundation branch created from `main`.
 - Foundation documents authored: README, architecture, roadmap, security baseline, ADR, handoff. Claude architecture review incorporated.
 
-## Validation still required
-- Claude's first review found six documentation blockers; corrections have been committed and the final re-review is pending.
-- ChatGPT lead review is pending after Claude's re-review.
-- Run documentation/link consistency checks on the corrected branch.
-- Open a draft pull request for owner review; do not merge automatically.
+## Validation completed
+- Claude's first review found six documentation blockers; all six corrections were committed.
+- Claude's final read-only re-review passed all six points.
+- ChatGPT lead review completed: architecture boundaries, security policy, scope, roadmap, and repository paths are consistent.
+- Documentation paths and cross-links checked against files on this branch.
+- No application code, secrets, paid services, or phone numbers were added.
 
 ## Next action
-Obtain Claude's final re-review of the six corrected findings, complete ChatGPT lead review, then open a draft PR. Only after the owner accepts the foundation should M1 implementation begin.
+Open a draft pull request for owner review. Do not merge automatically; M1 starts only after owner acceptance. Only after the owner accepts the foundation should M1 implementation begin.
