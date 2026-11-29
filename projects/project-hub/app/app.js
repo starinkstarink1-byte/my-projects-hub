@@ -19,7 +19,7 @@ import { LiveWorkspaceConnection } from "./realtime.js";
     fileButtons.forEach(item => item.classList.remove("selected"));
     button.classList.add("selected");
     const summary = fileSummaries[button.dataset.file];
-    if (!summary) return;
+    if (!summary || !tab || !heading || !specTitle || !specText) return;
     tab.firstChild.textContent = button.dataset.file + " ";
     heading.textContent = summary[0];
     specTitle.textContent = summary[1];
@@ -35,41 +35,68 @@ import { LiveWorkspaceConnection } from "./realtime.js";
   });
 })();
 
-  // A gateway URL is deliberately opt-in. Without a configured gateway, agents stay offline.
-  const gatewayUrl = document.querySelector('meta[name="projecthub-gateway"]')?.content?.trim();
-  if (gatewayUrl) {
-    const connection = new LiveWorkspaceConnection({ url: gatewayUrl });
-    const connectionLabel = document.querySelector(".sync-state");
-    const activity = document.querySelector(".empty-activity");
-    connection.addEventListener("connection-state", event => {
-      if (connectionLabel) connectionLabel.innerHTML = `<i></i> Gateway · ${event.detail.state}`;
-    });
-    connection.addEventListener("workspace-event", event => {
-      const item = event.detail;
-      if (item.type === "agent.presence") {
-        const id = item.actor.agentId.toLowerCase();
-        const card = [...document.querySelectorAll(".agent-card")].find(node =>
-          node.querySelector(".agent-info strong")?.textContent.toLowerCase() === id
-        );
-        if (card) {
-          const state = card.querySelector(".agent-state");
-          const dot = card.querySelector(".presence-dot");
-          if (state) state.textContent = item.state;
-          if (dot) dot.className = `presence-dot ${item.state === "working" ? "online" : "offline"}`;
-        }
+// A gateway URL is deliberately opt-in. Without a configured gateway, agents stay offline.
+const gatewayUrl = document.querySelector('meta[name="projecthub-gateway"]')?.content?.trim();
+if (gatewayUrl) {
+  const connection = new LiveWorkspaceConnection({ url: gatewayUrl });
+  const connectionLabel = document.querySelector(".sync-state");
+  const activityPanel = document.querySelector(".activity-panel");
+
+  connection.addEventListener("connection-state", event => {
+    if (connectionLabel) connectionLabel.innerHTML = `<i></i> Gateway · ${event.detail.state}`;
+  });
+
+  connection.addEventListener("workspace-event", event => {
+    const item = event.detail;
+    if (item.type === "agent.presence") {
+      const id = item.actor.agentId.toLowerCase();
+      const card = [...document.querySelectorAll(".agent-card")].find(node =>
+        node.querySelector(".agent-info strong")?.textContent.toLowerCase() === id
+      );
+      if (card) {
+        const state = card.querySelector(".agent-state");
+        const dot = card.querySelector(".presence-dot");
+        if (state) state.textContent = item.state;
+        if (dot) dot.className = `presence-dot ${item.state === "working" || item.state === "online" ? "online" : "offline"}`;
       }
-      if (activity) {
-        const row = document.createElement("div");
-        row.className = "empty-activity";
-        const who = item.actor?.agentId ?? "Workspace";
-        row.textContent = `${who} · ${item.type.replaceAll(".", " ")} · ${new Date(item.occurredAt).toLocaleTimeString()}`;
-        activity.replaceWith(row);
+    }
+
+    // Keep every real event. The previous implementation replaced the empty state
+    // once, then kept targeting the detached node, silently dropping later events.
+    if (activityPanel) {
+      const placeholder = activityPanel.querySelector(".empty-activity");
+      if (placeholder) placeholder.remove();
+
+      let list = activityPanel.querySelector(".activity-events");
+      if (!list) {
+        list = document.createElement("div");
+        list.className = "activity-events";
+        list.setAttribute("aria-live", "polite");
+        list.setAttribute("aria-relevant", "additions");
+        activityPanel.append(list);
       }
-    });
-    connection.addEventListener("connection-error", event => {
-      console.warn("Project Hub gateway connection issue", event.detail);
-    });
-    connection.connect();
-    window.addEventListener("pagehide", () => connection.close(), { once: true });
-    window.ProjectHub.connection = connection;
-  }
+
+      const row = document.createElement("div");
+      row.className = "empty-activity";
+      const symbol = document.createElement("span");
+      symbol.className = "activity-symbol";
+      symbol.textContent = "↳";
+      const details = document.createElement("div");
+      const title = document.createElement("strong");
+      const description = document.createElement("p");
+      const who = item.actor?.agentId ?? "Workspace";
+      title.textContent = who + " · " + item.type.replaceAll(".", " ");
+      description.textContent = new Date(item.occurredAt).toLocaleTimeString();
+      details.append(title, description);
+      row.append(symbol, details);
+      list.prepend(row);
+    }
+  });
+
+  connection.addEventListener("connection-error", event => {
+    console.warn("Project Hub gateway connection issue", event.detail);
+  });
+  connection.connect();
+  window.addEventListener("pagehide", () => connection.close(), { once: true });
+  window.ProjectHub.connection = connection;
+}
