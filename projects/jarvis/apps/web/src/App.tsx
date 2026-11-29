@@ -16,6 +16,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
   const [accessToken, setAccessToken] = useState(() => sessionStorage.getItem("jarvis_access_token") || "");
+  const [tokenDraft, setTokenDraft] = useState(() => sessionStorage.getItem("jarvis_access_token") || "");
   const logRef = useRef<HTMLDivElement>(null);
 
   async function refreshHealth() {
@@ -97,7 +98,7 @@ export default function App() {
             <div className="presence"><span className={status === "thinking" ? "pulse-dot" : "live-dot"} />{status === "thinking" ? "J'ANALYSE VOTRE DEMANDE" : status === "error" ? "ACTION INTERROMPUE" : "EN ATTENTE"}</div>
           </section>
           <section className="panel chat-panel">
-            <div className="panel-heading"><div><span className="section-kicker">ESPACE DE TRAVAIL</span><h2>Conversation</h2></div><div className="chat-actions"><span className="provider-state">{providers.length ? providers.join(" · ") : "AUCUN MODÈLE CONFIGURÉ"}</span><button className="access-button" type="button" onClick={() => { const value = window.prompt("Clé d’accès privée JARVIS (elle reste dans cet onglet) :", accessToken); if (value !== null) { const next = value.trim(); setAccessToken(next); if (next) sessionStorage.setItem("jarvis_access_token", next); else sessionStorage.removeItem("jarvis_access_token"); } }}>Accès privé</button></div></div>
+            <div className="panel-heading"><div><span className="section-kicker">ESPACE DE TRAVAIL</span><h2>Conversation</h2></div><div className="chat-actions"><span className="provider-state">{providers.length ? providers.join(" · ") : "AUCUN MODÈLE CONFIGURÉ"}</span><input className="access-input" type="password" autoComplete="off" aria-label="Clé d’accès privée JARVIS" placeholder="Clé d’accès privée" value={tokenDraft} onChange={event => setTokenDraft(event.target.value)} /><button className="access-button" type="button" onClick={() => { if (accessToken) { setAccessToken(""); setTokenDraft(""); sessionStorage.removeItem("jarvis_access_token"); } else { const next = tokenDraft.trim(); if (next) { setAccessToken(next); sessionStorage.setItem("jarvis_access_token", next); } } }}>{accessToken ? "Déconnecter" : "Connecter"}</button></div></div>
             <div className="chat-log" ref={logRef} aria-live="polite">
               {messages.map((message, index) => <article className={"message " + message.role} key={index}><span className="message-role">{message.role === "assistant" ? "JARVIS" : "VOUS"}</span><p>{message.content}</p><time>{new Date(message.at).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })}</time></article>)}
               {status === "thinking" && <div className="typing"><i /><i /><i /><span>JARVIS réfléchit…</span></div>}
