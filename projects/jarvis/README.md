@@ -2,7 +2,7 @@
 
 > Personal AI assistant designed to help plan, remember, and execute approved tasks reliably.
 
-**Status:** M1 implementation in progress — first Node.js runtime and dashboard API connection  
+**Status:** M1 implementation in progress — React desktop app, Fastify API, Cloudflare Worker deployment  
 **Owner:** Repository owner  
 **Technical lead:** ChatGPT  
 **Architecture reviewer:** Claude  
@@ -43,8 +43,11 @@ Claude's independent review agrees with the modular-monolith approach and recomm
 
 ## Repository map
 
-- [runtime/README.md](./runtime/README.md) — run the Node.js API, configure a server-side model provider, and understand deployment requirements.
-- [prototype/README.md](./prototype/README.md) — desktop dashboard prototype and browser features.
+- [apps/web/README.md](./apps/web/README.md) — active React desktop application.
+- [apps/api/src/server.ts](./apps/api/src/server.ts) — Fastify API for local development and tests.
+- [apps/api/src/cloudflare-worker.ts](./apps/api/src/cloudflare-worker.ts) — Cloudflare edge runtime for the hosted app.
+- [wrangler.jsonc](./wrangler.jsonc) — Cloudflare Worker and static asset configuration.
+- [apps/worker/src/worker.ts](./apps/worker/src/worker.ts) — separate background worker process skeleton.
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — system boundaries and technology choices.
 - [ROADMAP.md](./ROADMAP.md) — milestones and acceptance criteria.
@@ -64,4 +67,4 @@ Claude's independent review agrees with the modular-monolith approach and recomm
 
 ## Current state
 
-The first Node.js server/API slice and dashboard API connection are implemented on `jarvis/m1-cloud-runtime`. Provider credentials and cloud hosting are not configured. The server is not production-ready for public exposure; follow `runtime/README.md` and `SECURITY.md`.
+The active React application, Fastify local API, Cloudflare Worker entrypoint, provider routing, and private chat gate are implemented on `jarvis/m1-cloud-runtime`. Groq and Gemini keys plus the owner access token have been entered as encrypted variables in the Cloudflare deployment wizard. The first deployment and persistent PostgreSQL memory are not yet verified; do not treat the project as complete or production-ready until the remaining roadmap gates pass.
