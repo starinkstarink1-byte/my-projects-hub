@@ -33,13 +33,13 @@ The game currently lives in a single `index.html` with inline CSS and JavaScript
 
 - Branch: [feature/hoop-physics-scoring](https://github.com/starinkstarink1-byte/ragdoll-hoops/tree/feature/hoop-physics-scoring)
 - Initial implementation: backboard and rim-end collisions; scoring only on a downward crossing through the narrow opening.
-- Latest commit: `def8202a5755a248be5feda6e954f4d1038d961f`.
+- Latest commit: `08a44429029579edf36569be5cb2f72d62fb738b`.
 - ChatGPT is implementing; Claude (Haiku 5.5 Low) is reviewing the branch read-only.
 - Claude completed three read-only reviews; latest review found no blocking logic issue in rim-contact grace handling or timer cleanup.
 - Draft PR: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/1
-- GitHub Actions run #33 passed on commit `def8202a5755a248be5feda6e954f4d1038d961f`; all 18 Node regression tests passed.
+- GitHub Actions run #33 passed on commit `def8202a5755a248be5feda6e954f4d1038d961f`; all 18 Node regression tests passed on commit `def8202`; the current head only adds README/scoring documentation.
 - Coverage includes both hoops, rim-contact grace sequence, backboard bounce, timer/overtime, mobile movement/jump/release, duplicate scoring, and timer cleanup.
 - Chrome desktop smoke check: page loaded, start button worked, canvas rendered, and timer advanced.
 - Mobile controls now include left/right/jump for both players; responsive CSS was updated after a narrow viewport revealed clipping. A final mobile browser/device re-check remains outstanding.
-- Claude reviewed the previous head and its test-harness findings were corrected. Final review of the current SHA is pending.
-- Keep the PR in draft. Next: final Claude review and manual desktop/mobile gameplay checks.
+- Claude Haiku 5.5 Low completed a final read-only review of `def8202` and found no blocking issue. Its remaining caveat is that mobile layout needs a real browser/device re-check.
+- Keep the PR in draft. Next: manual mobile browser/device re-check and actual scoring gameplay checks.
