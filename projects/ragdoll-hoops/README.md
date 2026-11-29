@@ -70,15 +70,15 @@ The game is a single-file browser game (`index.html`) with:
 
 - Branch: [feature/br-controls-pixel-ragdoll](https://github.com/starinkstarink1-byte/ragdoll-hoops/tree/feature/br-controls-pixel-ragdoll)
 - Draft PR: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/4
-- Current head: `7fdcfdcb7ece2256610a7a745d82dc105ccf90f1`.
+- Current head: `b7215dd754651ec00eb55ab1a670ad2bc7533dd7`.
 - Replaced directional movement with one shared team key: W for Blue and Up Arrow for Red. Each key makes both teammates jump/swing; releasing throws if the team has possession.
 - Expanded the game to two players per side and changed the canvas to low-resolution nearest-neighbor rendering for a pixelated look.
 - Replaced shot-power charging with a moving timing cursor and a green perfect-release window inspired by NBA 2K.
 - Added contextual steals on contact during a jump and close-range dunk releases.
-- GitHub Actions run #83 passed all 27 regression tests on the latest head.
-- Claude Haiku 5.5 Low reviewed HEAD `e8a192c`: no blockers. Earlier blockers (stolen-ball freeze and solo ArrowUp keyup) were fixed; re-review of latest HEAD `7fdcfdc` is in progress.
+- GitHub Actions run #84 passed all 27 regression tests on the latest head.
+- Claude Haiku 5.5 Low reviewed HEAD `e8a192c` and the latest code delta `7fdcfdc`: no blockers. Verified stolen-ball attachment, CPU shot timer reset, solo ArrowUp guard, and dunk release path.
 - Browser.lol desktop smoke test: 1P and 2P menu starts work; pixel court, four player sprites, scoreboard and W/Up HUD render; timer advances. No game JS errors. Browser automation only sends quick key presses, so sustained hold/release, actual baskets, steals and dunks remain unverified.
-- Important follow-ups: full manual hold/release gameplay acceptance; add visual feedback for GOOD timing; replace procedural limbs with articulated ragdoll constraints; then add tournament modes. CPU shot timer now resets after a steal.
+- Important follow-ups: full manual hold/release gameplay acceptance; add visual feedback for GOOD timing; replace procedural limbs with articulated ragdoll constraints; then add tournament modes. Stolen-ball charge continues while the stealing key is held; release shoots. CPU shot timer resets after a steal.
 
 ## Tournament roadmap
 
