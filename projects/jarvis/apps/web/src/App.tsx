@@ -25,8 +25,8 @@ export default function App() {
   const [status, setStatus] = useState<"idle" | "thinking" | "error" | "speaking">("idle");
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
-  const [accessToken, setAccessToken] = useState(() => sessionStorage.getItem("jarvis_access_token") || "");
-  const [tokenDraft, setTokenDraft] = useState(() => sessionStorage.getItem("jarvis_access_token") || "");
+  const [accessToken, setAccessToken] = useState("");
+  const [tokenDraft, setTokenDraft] = useState("");
   const [conversationId, setConversationId] = useState(() => localStorage.getItem("jarvis_conversation_id") || "");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [memories, setMemories] = useState<Memory[]>([]);
@@ -50,6 +50,14 @@ export default function App() {
       setHealth(await response.json() as Health);
     } catch { setHealth(null); }
   }
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then(response => { if (active) setAccessToken(response.ok ? "cookie" : ""); })
+      .catch(() => { if (active) setAccessToken(""); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     void refreshHealth();
@@ -220,11 +228,19 @@ export default function App() {
     setMemoryDraft("");
   }
 
-  function saveAccess() {
+  async function saveAccess() {
     const next = tokenDraft.trim();
-    setAccessToken(next);
-    if (next) sessionStorage.setItem("jarvis_access_token", next);
-    else sessionStorage.removeItem("jarvis_access_token");
+    if (!next) {
+      await fetch("/api/auth/session", { method: "DELETE" });
+      setAccessToken("");
+      setError("Signed out of this browser. Your server-side memory is still safe.");
+      return;
+    }
+    const response = await fetch("/api/auth/session", { method: "POST", headers: { authorization: "Bearer " + next } });
+    if (!response.ok) { setError("That access token was not accepted."); return; }
+    setAccessToken("cookie");
+    setTokenDraft("");
+    setError("");
   }
 
   function newConversation() {
