@@ -52,8 +52,10 @@ M1 — Cloudflare application deployed; voice-first UI and school-aware assistan
 - Added English-US browser speech recognition and speech synthesis. Voice recognition starts only after an explicit mic click; unsupported browsers keep text chat available.
 - Added homework/exam/quiz/project task capture with subject and due date using the existing task API.
 - Added School/Class memory category, automatic local browser backup, and downloadable JSON memory extract.
-- Changed the model system instruction to English-only and supplied saved school memories plus open dated tasks as context. The model is explicitly forbidden from inventing a timetable or due dates.
-- CI typecheck and production build passed on commit ff18f407; later API prompt/context test is being checked on the latest head.
+- Changed the model system instruction to English-only and supplied saved school memories plus open dated school tasks as context. The model is explicitly forbidden from inventing a timetable or due dates.
+- Added Gemini Google Search grounding for research-intent prompts, with source URLs included in answers and rendered as clickable links. Research prompts prioritize Gemini; if it fails over to Groq, JARVIS explicitly labels the response as not web-grounded.
+- Verified a live text request through the deployed app: the assistant returned the exact English test phrase. Actual microphone capture remains unverified because Browser.lol denied microphone permission.
+- CI typecheck, build, and tests passed on commit 26e0323, including English-only school context and mocked Gemini Search grounding. Later small API/UI commits are awaiting their own CI run.
 - The live Cloudflare settings show encrypted DATABASE_URL, GROQ_API_KEY, GOOGLE_GEMINI_API_KEY, and JARVIS_ACCESS_TOKEN entries. Secret values are not read or displayed.
 - Clearing browser site data can remove the local backup and sign-in token; server-side PostgreSQL memories are not erased by that action. The app now explains this and offers a JSON extract.
 
