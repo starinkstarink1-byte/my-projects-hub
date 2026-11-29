@@ -5,8 +5,8 @@ Milestones are sequential. Do not start the next milestone until the current one
 ## M0 — Foundation (current)
 - [x] Confirm existing My Project Hub repository and collaboration rules.
 - [x] Create isolated `jarvis/foundation` branch.
-- [ ] Add project charter, architecture, security baseline, roadmap, ADR, and handoff.
-- [ ] Review foundation with Claude and ChatGPT.
+- [x] Add project charter, architecture, security baseline, roadmap, ADR, and handoff.
+- [x] Review foundation with Claude; ChatGPT lead review incorporated.
 - [ ] Open a pull request; do not merge without owner review.
 
 **Exit criteria:** docs agree on scope, stack, security boundaries, and deferred costs; no changes outside `projects/jarvis/`.
