@@ -58,7 +58,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
   const lastUserText = [...messages].reverse().find(message => message.role === "user")?.content || "";
   const researchIntent = /\b(search|research|latest|news|statistics|stats|price|prices|compare|source|sources|current|today|this week|market data|meta quest)\b/i.test(lastUserText);
   const orderedProviders = researchIntent ? [...providers].sort((left, right) => left.provider === "google" ? -1 : right.provider === "google" ? 1 : 0) : providers;
-  if (!providers.length) throw Object.assign(new Error("Aucun fournisseur IA n'est configuré côté serveur."), { statusCode: 503 });
+  if (!providers.length) throw Object.assign(new Error("No AI provider is configured on the server."), { statusCode: 503 });
   let lastStatus = 503;
   for (const provider of orderedProviders) {
     const controller = new AbortController();
@@ -125,7 +125,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
       clearTimeout(timeout);
     }
   }
-  throw Object.assign(new Error("Les fournisseurs IA configurés sont indisponibles (dernier statut HTTP " + lastStatus + ")."), { statusCode: lastStatus === 504 ? 504 : 502 });
+  throw Object.assign(new Error("All configured AI providers are unavailable (last HTTP status " + lastStatus + ")."), { statusCode: lastStatus === 504 ? 504 : 502 });
 }
 
 export async function handleJarvisRequest(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
@@ -142,9 +142,9 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
   }
 
   if (url.pathname.startsWith("/api/") && url.pathname !== "/api/health") {
-    if (!env.JARVIS_ACCESS_TOKEN) return json({ error: "access_not_configured", message: "L'accès privé JARVIS n'est pas encore configuré." }, 503);
-    if (!authorized(request, env)) return json({ error: "unauthorized", message: "Ajoutez votre clé d'accès JARVIS pour continuer." }, 401);
-    if (!env.DATABASE_URL) return json({ error: "database_not_configured", message: "La mémoire PostgreSQL n'est pas configurée." }, 503);
+    if (!env.JARVIS_ACCESS_TOKEN) return json({ error: "access_not_configured", message: "Private JARVIS access has not been configured yet." }, 503);
+    if (!authorized(request, env)) return json({ error: "unauthorized", message: "Enter your JARVIS access token to continue." }, 401);
+    if (!env.DATABASE_URL) return json({ error: "database_not_configured", message: "PostgreSQL memory is not configured." }, 503);
 
     try {
       const db = createDatabase(env.DATABASE_URL);
@@ -318,7 +318,7 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
       return json({ error: "not_found" }, 404);
     } catch (error) {
       console.error("JARVIS database/API request failed", error instanceof Error ? error.message : "unknown");
-      return json({ error: "internal_error", message: "Une erreur serveur est survenue. Vérifiez les journaux JARVIS." }, 500);
+      return json({ error: "internal_error", message: "A server error occurred. Check the JARVIS logs." }, 500);
     }
   }
 
