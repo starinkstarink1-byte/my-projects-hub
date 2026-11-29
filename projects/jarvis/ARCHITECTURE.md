@@ -16,7 +16,7 @@ The browser is a client, not the always-on runtime. API requests, scheduled remi
 | Worker | Separate Node process using shared packages | Isolates scheduled work and retries from web request lifecycle |
 | Database | PostgreSQL | Durable source of truth for users, conversations, tasks, approvals, jobs, and audit |
 | Data access | Drizzle ORM + SQL migrations | Explicit SQL and versioned schema evolution |
-| Validation | Zod or TypeBox at boundaries | Reject malformed input before business logic |
+| Validation | Zod at boundaries | One schema library for runtime validation and inferred TypeScript types |
 | Tests | Vitest + API integration tests; Playwright for critical UI flows | Fast feedback and end-to-end confidence |
 | Observability | Structured logs, request IDs, health/readiness endpoints, error reporting | Diagnose failures without logging private prompts or secrets |
 
