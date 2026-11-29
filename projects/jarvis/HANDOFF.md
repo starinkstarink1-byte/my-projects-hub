@@ -1,7 +1,7 @@
 # JARVIS — Handoff
 
 ## Current milestone
-M1 — First server/API vertical slice (in progress).
+M1 — Runnable application and first Cloudflare deployment (in progress).
 
 ## Repository state
 - Repository: `starinkstarink1-byte/my-projects-hub`
@@ -24,8 +24,14 @@ M1 — First server/API vertical slice (in progress).
 
 ## Work completed
 - Existing hub and collaboration guide inspected.
-- Dedicated foundation branch created from `main`.
-- Foundation documents authored: README, architecture, roadmap, security baseline, ADR, handoff. Claude architecture review incorporated.
+- Dedicated foundation branch created from `main`; M1 implementation branch is based on the foundation branch.
+- Foundation documents authored and prior Claude architecture review incorporated.
+- Added a real React + Vite + strict TypeScript desktop application with the spherical blue orb; light rays are clipped inside the sphere.
+- Added a Fastify local API with validated chat payloads, Groq/Gemini provider routing, bounded timeouts and provider failover.
+- Added a Cloudflare Worker entrypoint to serve the built React assets and expose private chat/health routes.
+- Added a separate worker process skeleton and pnpm workspace with Wrangler deployment config.
+- Created Groq and Google Gemini API keys; entered both into Cloudflare's encrypted deployment variables, along with a separate JARVIS access token. Secret values were not added to Git or the chat.
+- Connected Cloudflare Workers & Pages to GitHub with access restricted to `my-projects-hub` only.
 
 ## Validation completed
 - Claude's first review found six documentation blockers; all six corrections were committed.
@@ -34,15 +40,21 @@ M1 — First server/API vertical slice (in progress).
 - Documentation paths and cross-links checked against files on this branch.
 - No application code, secrets, paid services, or phone numbers were added.
 
-## M1 implementation started
-- Added a dependency-free Node.js HTTP runtime under `runtime/`.
-- Added `/api/health` and an OpenAI-compatible `/api/chat` route with server-side provider credentials, request-size limits, 30-second timeout, and public-bind token requirement.
-- Connected the existing dashboard to API health and chat; the access token is stored in sessionStorage only.
-- Added Node built-in tests and a GitHub Actions workflow for runtime and browser smoke checks.
-- Provider credentials are not configured; chat honestly returns a 503 until the owner adds server-side environment secrets.
-- No cloud hosting or paid resources have been provisioned yet. Public deployment still needs HTTPS, persistent storage, owner authentication, rate limiting, monitoring, and backups.
+## Current deployment state
+- Cloudflare Worker project wizard is configured for repository `my-projects-hub`, root path `projects/jarvis`, and the React web build + Wrangler deploy commands.
+- Encrypted deployment variables are entered in the Cloudflare create flow. Initial deployment has not yet been triggered/verified.
+- The new React app is the active application; the old standalone HTML page is a legacy design reference only.
+- No PostgreSQL database or persistent memory is provisioned yet. No public email, phone, purchase, deletion, or other external-action tools are enabled.
+- The JARVIS access token is separate from provider keys; the React app stores it only in the current tab's sessionStorage when entered.
 
 ## Validation / next actions
+- Fix and re-run the strict TypeScript CI failure before deploying; the initial failure was the optional provider-key type in `apps/api/src/providers.ts`.
+- Verify the latest CI run for the exact head commit, including API tests and React build.
+- Complete Cloudflare deployment and verify the live Worker health endpoint and protected chat.
+- Add PostgreSQL + Drizz­le schema/migrations and persistent conversation/task/memory storage.
+- Ask Claude for an independent code/security review after its credits reset; do not claim that review has happened yet.
+- Keep all pull requests in draft; do not merge automatically.
+
 - CI workflow is configured; verify the run on the current branch before calling the tests green.
 - Run the server locally and confirm the dashboard API indicator and chat behavior.
 - Add persistent PostgreSQL storage and stronger owner authentication before any public deployment.
