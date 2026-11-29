@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && sed -n '/<script>/,/<\\\\/script>/p' public/index.html | sed '1d;$d' > /tmp/jarvis-app.js && node --check /tmp/jarvis-app.js"
+    "check": "node --check server.mjs && sed -n '/<script>/,/<\\/script>/p' public/index.html | sed '1d;$d' > /tmp/jarvis-app.js && node --check /tmp/jarvis-app.js"
   },
   "engines": {
     "node": ">=20"
