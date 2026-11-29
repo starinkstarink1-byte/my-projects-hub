@@ -25,20 +25,24 @@ describe("Cloudflare edge runtime", () => {
     expect(response.status).toBe(401);
   });
 
-  it("falls back from Groq to Gemini after a temporary error", async () => {
+  it("falls back from Groq to native Gemini after a temporary error", async () => {
     const urls: string[] = [];
+    let googleAuth = "";
     const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret", GROQ_API_KEY: "g", GOOGLE_GEMINI_API_KEY: "gg" } as unknown as Env;
     const response = await handleJarvisRequest(new Request("https://jarvis.test/api/chat", {
       method: "POST", headers: { authorization: "Bearer owner-secret", "content-type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour" }] })
-    }), env, async url => {
+    }), env, async (url, init) => {
       urls.push(String(url));
       if (String(url).includes("groq")) return new Response("busy", { status: 429 });
-      return new Response(JSON.stringify({ model: "gemini-test", choices: [{ message: { content: "Bonjour de Gemini" } }] }), { status: 200 });
+      googleAuth = new Headers(init?.headers).get("x-goog-api-key") || "";
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Bonjour de Gemini" }] } }] }), { status: 200 });
     });
     expect(response.status).toBe(200);
     expect((await response.json() as { provider: string }).provider).toBe("google");
     expect(urls).toHaveLength(2);
+    expect(urls[1]).toContain(":generateContent");
+    expect(googleAuth).toBe("gg");
   });
 
   it("serves the built web assets for application routes", async () => {
