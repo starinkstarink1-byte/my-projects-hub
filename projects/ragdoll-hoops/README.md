@@ -27,3 +27,13 @@ The game currently lives in a single `index.html` with inline CSS and JavaScript
 4. Add a solo mode with a simple CPU opponent.
 5. Improve mobile controls and responsive layout.
 6. Split code into maintainable files only when it benefits iteration; preserve easy browser play.
+
+
+## Current work session — 2026-11-28
+
+- Branch: [feature/hoop-physics-scoring](https://github.com/starinkstarink1-byte/ragdoll-hoops/tree/feature/hoop-physics-scoring)
+- Initial implementation: backboard and rim-end collisions; scoring only on a downward crossing through the narrow opening.
+- Latest commit: `5a7478db479aac0f1b58284f31364aa716ac37ea`.
+- ChatGPT is implementing; Claude (Haiku 5.5 Low) is reviewing the branch read-only.
+- Not yet verified in a real browser. Syntax/runtime and gameplay tests remain outstanding.
+- Next: incorporate review findings, run checks, then open a PR for review before merging.
