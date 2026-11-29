@@ -27,10 +27,10 @@ M0 — Foundation.
 - Foundation documents authored: README, architecture, roadmap, security baseline, ADR, handoff. Claude architecture review incorporated.
 
 ## Validation still required
-- Claude's first review found six documentation blockers; five are being corrected in this pass and the final re-review is pending.
+- Claude's first review found six documentation blockers; corrections have been committed and the final re-review is pending.
 - ChatGPT lead review is pending after Claude's re-review.
 - Run documentation/link consistency checks on the corrected branch.
 - Open a draft pull request for owner review; do not merge automatically.
 
 ## Next action
-Resolve and re-check all six Claude findings. Complete M0 review and open a draft PR. Only after the owner accepts the foundation should M1 implementation begin.
+Obtain Claude's final re-review of the six corrected findings, complete ChatGPT lead review, then open a draft PR. Only after the owner accepts the foundation should M1 implementation begin.
