@@ -55,6 +55,25 @@ describe("Cloudflare edge runtime", () => {
     expect(system).toContain("Biology worksheet");
     expect(system).toContain("2026-12-02");
   });
+  it("uses Gemini Search for research and returns grounded source links", async () => {
+    let requestedTools: unknown;
+    const env = { GROQ_API_KEY: "g", GOOGLE_GEMINI_API_KEY: "gg", JARVIS_DEFAULT_PROVIDER: "groq" } as unknown as Env;
+    const result = await generate([{ role: "user", content: "Research the latest Meta Quest statistics" }], env, async (url, init) => {
+      expect(String(url)).toContain("generativelanguage.googleapis.com");
+      const body = JSON.parse(String(init?.body)) as { tools?: unknown };
+      requestedTools = body.tools;
+      return new Response(JSON.stringify({
+        candidates: [{
+          content: { parts: [{ text: "Here is the latest research." }] },
+          groundingMetadata: { groundingChunks: [{ web: { uri: "https://example.com/report", title: "Example report" } }] }
+        }]
+      }), { status: 200 });
+    });
+    expect(requestedTools).toEqual([{ google_search: {} }]);
+    expect(result.provider).toBe("google");
+    expect(result.answer).toContain("Example report");
+    expect(result.answer).toContain("https://example.com/report");
+  });
   it("serves the built web assets for application routes", async () => {
     const env = { ASSETS: { fetch: async () => new Response("react app") } } as unknown as Env;
     const response = await handleJarvisRequest(new Request("https://jarvis.test/"), env);
