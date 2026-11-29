@@ -44,11 +44,64 @@ function cookieValue(request: Request, name: string) {
   return null;
 }
 
-function authorized(request: Request, env: Env) {
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+
+function encodeBase64Url(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeBase64Url(value: string) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+async function sessionSigningKey(secret: string) {
+  return crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+
+async function createSessionCookie(secret: string) {
+  const expiresAt = Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS;
+  const nonce = new Uint8Array(16);
+  crypto.getRandomValues(nonce);
+  const payload = `v1.${expiresAt}.${encodeBase64Url(nonce)}`;
+  const key = await sessionSigningKey(secret);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return `${payload}.${encodeBase64Url(new Uint8Array(signature))}`;
+}
+
+async function validSessionCookie(request: Request, secret: string) {
+  const value = cookieValue(request, "jarvis_session");
+  if (!value) return false;
+  const parts = value.split(".");
+  if (parts.length !== 4) return false;
+  const [version, expiresText, nonce, signature] = parts;
+  if (version !== "v1" || !expiresText || !nonce || !signature) return false;
+  const expiresAt = Number(expiresText);
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= nowSeconds || expiresAt > nowSeconds + SESSION_MAX_AGE_SECONDS) return false;
+  if (!/^[A-Za-z0-9_-]{22}$/.test(nonce) || !/^[A-Za-z0-9_-]{43}$/.test(signature)) return false;
+  try {
+    const key = await sessionSigningKey(secret);
+    return await crypto.subtle.verify("HMAC", key, decodeBase64Url(signature), new TextEncoder().encode(`${version}.${expiresText}.${nonce}`));
+  } catch {
+    return false;
+  }
+}
+
+async function authorized(request: Request, env: Env) {
   if (!env.JARVIS_ACCESS_TOKEN) return false;
   const bearer = request.headers.get("authorization") === "Bearer " + env.JARVIS_ACCESS_TOKEN;
-  const cookie = cookieValue(request, "jarvis_session") === env.JARVIS_ACCESS_TOKEN;
-  return bearer || cookie;
+  return bearer || await validSessionCookie(request, env.JARVIS_ACCESS_TOKEN);
 }
 
 function parseMessages(value: unknown): Message[] | null {
@@ -138,7 +191,11 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
       if (isGoogle && researchIntent) {
         const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
         const sources = [...new Map(chunks.filter(chunk => chunk.web?.uri).map(chunk => [chunk.web!.uri!, chunk.web!.title || chunk.web!.uri!] as const)).entries()];
-        if (sources.length) answer += "\n\nSources:\n" + sources.slice(0, 6).map(([uri, title], index) => (index + 1) + ". " + title + " — " + uri).join("\n");
+        if (sources.length) {
+          answer += "\n\nSources:\n" + sources.slice(0, 6).map(([uri, title], index) => (index + 1) + ". " + title + " — " + uri).join("\n");
+        } else {
+          answer += "\n\nGoogle Search returned no verifiable source links, so this answer is not web-grounded.";
+        }
       }
       return { answer: answer.trim(), provider: provider.provider, model: data.model || provider.model };
     } catch (error) {
@@ -152,10 +209,15 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
   throw Object.assign(new Error("All configured AI providers are unavailable (last HTTP status " + lastStatus + ")."), { statusCode: lastStatus === 504 ? 504 : 502 });
 }
 
-export async function handleJarvisRequest(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
+export async function handleJarvisRequest(
+  request: Request,
+  env: Env,
+  fetcher: typeof fetch = fetch,
+  databaseFactory: typeof createDatabase = createDatabase
+): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === "/api/auth/session" && request.method === "GET") {
-    const authenticated = authorized(request, env);
+    const authenticated = await authorized(request, env);
     return json({ authenticated }, authenticated ? 200 : 401);
   }
 
@@ -167,7 +229,7 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
       headers: {
         "content-type": "application/json; charset=utf-8",
         "cache-control": "no-store",
-        "set-cookie": "jarvis_session=" + encodeURIComponent(env.JARVIS_ACCESS_TOKEN) + "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000"
+        "set-cookie": "jarvis_session=" + await createSessionCookie(env.JARVIS_ACCESS_TOKEN) + "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS
       }
     });
   }
@@ -196,11 +258,30 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
 
   if (url.pathname.startsWith("/api/") && url.pathname !== "/api/health") {
     if (!env.JARVIS_ACCESS_TOKEN) return json({ error: "access_not_configured", message: "Private JARVIS access has not been configured yet." }, 503);
-    if (!authorized(request, env)) return json({ error: "unauthorized", message: "Enter your JARVIS access token to continue." }, 401);
+    if (!(await authorized(request, env))) return json({ error: "unauthorized", message: "Enter your JARVIS access token to continue." }, 401);
     if (!env.DATABASE_URL) return json({ error: "database_not_configured", message: "PostgreSQL memory is not configured." }, 503);
 
     try {
-      const db = createDatabase(env.DATABASE_URL);
+      const db = databaseFactory(env.DATABASE_URL);
+
+      if (request.method === "GET" && url.pathname === "/api/export") {
+        const [conversationRows, messageRowsWithConversations, taskRows, memoryRows] = await Promise.all([
+          db.select().from(conversations).where(eq(conversations.ownerId, "owner")).orderBy(desc(conversations.updatedAt)),
+          db.select().from(messageRows).innerJoin(conversations, eq(messageRows.conversationId, conversations.id))
+            .where(eq(conversations.ownerId, "owner")).orderBy(messageRows.createdAt),
+          db.select().from(tasks).where(eq(tasks.ownerId, "owner")).orderBy(desc(tasks.createdAt)),
+          db.select().from(memoryItems).where(eq(memoryItems.ownerId, "owner")).orderBy(desc(memoryItems.updatedAt))
+        ]);
+        return json({
+          product: "JARVIS",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          conversations: conversationRows,
+          messages: messageRowsWithConversations.map(row => row.messages),
+          tasks: taskRows,
+          memories: memoryRows
+        });
+      }
 
       if (request.method === "GET" && url.pathname === "/api/conversations") {
         const rows = await db.select().from(conversations).where(eq(conversations.ownerId, "owner")).orderBy(desc(conversations.updatedAt)).limit(30);
