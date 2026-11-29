@@ -10,6 +10,8 @@ This document is a minimum design contract, not a claim that the system is alrea
 - Minimize personal data. Redact tokens, phone numbers, email contents, and sensitive prompt fragments from logs.
 
 ## Authentication and authorization
+- Initial release is single-owner; do not expose public sign-up or multi-tenant access.
+- Prefer passkeys or a trusted OIDC provider; do not invent a custom password system.
 - Require authentication for all private routes and WebSocket connections.
 - Use secure, HttpOnly, SameSite cookies; protect state-changing requests against CSRF.
 - Apply authorization on the server for every object and action, not just by hiding UI controls.
@@ -17,12 +19,13 @@ This document is a minimum design contract, not a claim that the system is alrea
 - Rate-limit login, chat, tool execution, and webhook endpoints.
 
 ## Agent and tool safety
+- Keep authorization in a dedicated policy module, separate from model orchestration. API and worker must use the same policy implementation.
 - The model is not a trusted authority. Treat model output, retrieved webpages, emails, documents, and tool results as untrusted data.
 - Tool calls must match a server-registered schema. No arbitrary shell, arbitrary URL fetch, dynamic code execution, or unrestricted filesystem access.
 - Each tool declares permissions, risk class, timeout, idempotency behavior, and audit requirements.
 - Separate read-only actions from external writes.
 - Require explicit approval for sending messages/emails, publishing, purchases, deleting data, changing security/account settings, or disclosing sensitive information.
-- Approval is bound to the exact normalized action payload, target, and expiry. Any changed parameter requires new approval.
+- Approval is bound to SHA-256 of a canonical payload using RFC 8785 JSON Canonicalization Scheme. The hashed object includes tool name, tool-schema version, validated/normalized arguments, and destination/account identifier. Default expiry is 5 minutes. Any changed parameter, schema version, destination, or expired approval requires a new approval.
 - Enforce maximum model steps, output sizes, token/cost budgets, and wall-clock duration.
 - Provide cancellation and safe failure behavior. A timeout must not be interpreted as success.
 
