@@ -1,4 +1,4 @@
-name: JARVIS prototype checks
+name: JARVIS prototype checks (updated)
 
 on:
   pull_request:
