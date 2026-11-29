@@ -29,7 +29,7 @@ describe("Cloudflare edge runtime", () => {
     expect(setCookie).toContain("HttpOnly");
     expect(setCookie).toContain("Secure");
     expect(setCookie).toContain("SameSite=Lax");
-    const cookie = setCookie.split(";")[0];
+    const cookie = setCookie.split(";")[0] ?? "";
     const session = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { headers: { cookie } }), env);
     expect(session.status).toBe(200);
     expect(await session.json()).toEqual({ authenticated: true });
