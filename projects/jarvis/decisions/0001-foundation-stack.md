@@ -17,11 +17,12 @@ Use a pnpm TypeScript workspace and a modular monolith with two deployable proce
 - PostgreSQL as the durable source of truth and initial scheduled-job store.
 - Drizzle ORM with explicit SQL migrations.
 - Vitest for unit/integration tests and Playwright for end-to-end tests.
-- Claude and OpenAI adapters behind an internal model-provider interface.\n- A dedicated `packages/policy` module for authorization and approvals, isolated from the agent loop.
+- Claude and OpenAI adapters behind an internal model-provider interface.
+- A dedicated `packages/policy` module for authorization and approvals, isolated from the agent loop; a `packages/audit` module centralizes audit writes.
 
 Do not introduce Redis, vector databases, microservices, Kubernetes, public multi-tenant auth, or a paid telephony provider in M1. Evaluate a PostgreSQL-native job library before implementing a custom queue. Add them only when a demonstrated requirement justifies their operational and financial cost.
 
-## Consequences
+## Approval binding\n\nAn approval is bound to SHA-256 of an RFC 8785 canonical JSON payload containing the tool name, tool-schema version, validated normalized arguments, and destination/account identifier. The default expiry is 5 minutes. A changed payload or expired approval must be approved again.\n\n## Consequences
 
 **Positive**
 - Shared language and contracts across frontend/backend.
@@ -39,4 +40,8 @@ Do not introduce Redis, vector databases, microservices, Kubernetes, public mult
 - Voice latency requirements establish a need for specialized streaming infrastructure.
 - Multi-region availability or multiple independent teams justify service decomposition.
 - The owner selects budget, hosting region, and privacy constraints.
-\n\n## Review notes (Claude)\n\nClaude independently agreed with the modular monolith and recommended: a pnpm workspace; a separately testable policy/approval package; a single-owner first release using passkeys or OIDC; TanStack Query for the Vite dashboard; PostgreSQL-backed jobs with Redis deferred; and approval bound to a hash of the exact action arguments with mandatory expiry. These recommendations are reflected in the architecture and security baseline.\n
+
+
+## Review notes (Claude)
+
+Claude independently agreed with the modular monolith and recommended: a pnpm workspace; a separately testable policy/approval package; a single-owner first release using passkeys or OIDC; TanStack Query for the Vite dashboard; PostgreSQL-backed jobs with Redis deferred; and approval bound to a hash of the exact action arguments with mandatory expiry. These recommendations are reflected in the architecture and security baseline.
