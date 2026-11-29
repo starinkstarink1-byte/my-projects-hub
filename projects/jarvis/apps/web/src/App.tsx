@@ -48,11 +48,14 @@ export default function App() {
     setDraft("");
     setError("");
     setStatus("thinking");
+    const controller = new AbortController();
+    const requestTimeout = window.setTimeout(() => controller.abort(), 45_000);
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json", ...(accessToken ? { authorization: "Bearer " + accessToken } : {}) },
-        body: JSON.stringify({ messages: next.slice(-20).map(({ role, content }) => ({ role, content })) })
+        body: JSON.stringify({ messages: next.slice(-20).map(({ role, content }) => ({ role, content })) }),
+        signal: controller.signal
       });
       const data = await response.json() as { answer?: string; message?: string; provider?: string };
       if (!response.ok || !data.answer) throw new Error(data.message || "Le serveur n'a pas fourni de réponse.");
@@ -60,9 +63,13 @@ export default function App() {
       setHealth(current => current ? { ...current, selectedProvider: data.provider || current.selectedProvider } : current);
       setStatus("idle");
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Erreur inconnue.";
+      const message = cause instanceof Error && cause.name === "AbortError"
+        ? "JARVIS a dépassé le délai de réponse de 45 secondes. Réessayez ou changez de fournisseur."
+        : cause instanceof Error ? cause.message : "Erreur inconnue.";
       setError(message);
       setStatus("error");
+    } finally {
+      window.clearTimeout(requestTimeout);
     }
   }
 
