@@ -22,7 +22,11 @@ Use a pnpm TypeScript workspace and a modular monolith with two deployable proce
 
 Do not introduce Redis, vector databases, microservices, Kubernetes, public multi-tenant auth, or a paid telephony provider in M1. Evaluate a PostgreSQL-native job library before implementing a custom queue. Add them only when a demonstrated requirement justifies their operational and financial cost.
 
-## Approval binding\n\nAn approval is bound to SHA-256 of an RFC 8785 canonical JSON payload containing the tool name, tool-schema version, validated normalized arguments, and destination/account identifier. The default expiry is 5 minutes. A changed payload or expired approval must be approved again.\n\n## Consequences
+## Approval binding
+
+An approval is bound to SHA-256 of an RFC 8785 canonical JSON payload containing the tool name, tool-schema version, validated normalized arguments, and destination/account identifier. The default expiry is 5 minutes. A changed payload or expired approval must be approved again.
+
+## Consequences
 
 **Positive**
 - Shared language and contracts across frontend/backend.
