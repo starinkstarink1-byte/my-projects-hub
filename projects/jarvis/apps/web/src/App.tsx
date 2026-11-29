@@ -196,15 +196,14 @@ export default function App() {
     if (status === "thinking") return;
     if (status === "speaking") {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      handsFreeRef.current = true;
+      handsFreeRef.current = false;
       setStatus("idle");
-      window.setTimeout(() => startListening(), 180);
       return;
     }
     if (listening) { handsFreeRef.current = false; recognitionRef.current?.stop(); setListening(false); return; }
     if (!accessToken) { setError("Connect your private JARVIS workspace before starting a voice session."); return; }
     const SpeechRecognitionCtor = (window as RecognitionWindow).SpeechRecognition || (window as RecognitionWindow).webkitSpeechRecognition;
-    if (!SpeechRecognitionCtor) { setError("Live speech recognition is not available in this browser. Try Chrome, or use the text box."); return; }
+    if (!SpeechRecognitionCtor) { setError("Live speech recognition is not available here. Use Chrome and allow microphone access."); return; }
     setError(""); handsFreeRef.current = true; startListening();
   }
 
@@ -317,7 +316,7 @@ export default function App() {
           className={"orb-universe "+(status==="thinking"?"is-thinking ":"")+(listening?"is-listening ":"")+(status==="speaking"?"is-speaking":"")}
           role="button"
           tabIndex={0}
-          aria-label={listening ? "Stop listening" : status === "speaking" ? "Interrupt JARVIS and listen" : "Talk to JARVIS"}
+          aria-label={listening ? "Stop listening" : status === "speaking" ? "Stop JARVIS speaking" : "Talk to JARVIS"}
           aria-pressed={listening}
           onClick={toggleVoice}
           onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggleVoice();}}}
