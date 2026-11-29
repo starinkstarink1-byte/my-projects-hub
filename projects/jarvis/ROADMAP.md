@@ -18,8 +18,8 @@ Milestones are sequential. Do not start the next milestone until the current one
 - [x] Groq + Google Gemini OpenAI-compatible provider adapters with fallback tests.
 - [x] Cloudflare Worker entrypoint serving React assets and private chat/health routes.
 - [x] Wrangler config, safe environment template, and worker process skeleton.
-- [ ] Cloudflare first deployment and live health/chat verification.
-- [ ] PostgreSQL connection, first migration, and repository layer.
+- [x] Cloudflare deployment, encrypted provider secrets, and live health/chat verification (initial hosted slice).
+- [x] Neon PostgreSQL connection, initial schema migration, and repository layer (verify backups/restore separately).
 - [ ] Run clean workspace build/typecheck/test and pass CI on the exact deployment commit.
 
 **Acceptance:** clean install/build/typecheck/test; API and worker start; Cloudflare health and authenticated chat pass; database migration applies and rolls back; no secrets tracked.
@@ -27,7 +27,7 @@ Milestones are sequential. Do not start the next milestone until the current one
 ## M2 — Identity and core workspace
 - Single-owner authentication with secure session handling.
 - Conversations, messages, projects, tasks, reminders CRUD.
-- Dashboard views for chat, tasks, projects, reminders, activity.
+- [x] Dashboard views for chat, school tasks/homework/exams, and inspectable memory.\n- [ ] Projects, reminders, activity history, and secure cookie/session identity.
 - Audit events for all writes; export and deletion path designed.
 
 **Acceptance:** owner can sign in, create/edit/complete tasks, create a reminder, refresh, and see persisted state; unauthorized requests are rejected.
@@ -87,3 +87,9 @@ Milestones are sequential. Do not start the next milestone until the current one
 - Docs and HANDOFF.md updated.
 - Claude review and ChatGPT review recorded; disagreements resolved explicitly.
 - Owner-facing summary states what changed, what was tested, what remains, and any cost/permission required.
+
+
+## M9 — Desktop companion (future idea)
+- Optional installable PC companion with explicit, narrow computer-control permissions.
+- User-visible action preview, confirmation for destructive/external actions, audit trail, pause/stop control.
+- Never allow silent background control or arbitrary command execution.
