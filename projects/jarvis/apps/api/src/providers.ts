@@ -1,9 +1,10 @@
 import { z } from "zod";
 
+const optionalSecret = z.preprocess(value => value === "" ? undefined : value, z.string().min(1).optional());
 const ProviderEnv = z.object({
-  GROQ_API_KEY: z.string().min(1).optional(),
+  GROQ_API_KEY: optionalSecret,
   GROQ_MODEL: z.string().min(1).default("llama-3.3-70b-versatile"),
-  GOOGLE_GEMINI_API_KEY: z.string().min(1).optional(),
+  GOOGLE_GEMINI_API_KEY: optionalSecret,
   GOOGLE_GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
   JARVIS_DEFAULT_PROVIDER: z.enum(["groq", "google"]).default("groq")
 });
@@ -56,9 +57,6 @@ export async function generateWithProvider(
       });
       if (!response.ok) {
         lastStatus = response.status;
-        if ([400, 401, 403, 404].includes(response.status)) {
-          throw new Error("Le fournisseur " + candidate.name + " a refusé la configuration (HTTP " + response.status + ").");
-        }
         continue;
       }
       const data = await response.json() as { choices?: Array<{ message?: { content?: unknown } }>; model?: string };
@@ -75,5 +73,5 @@ export async function generateWithProvider(
   if (!candidates.some(candidate => candidate.key)) {
     throw Object.assign(new Error("Aucun fournisseur IA n'est configuré côté serveur."), { statusCode: 503 });
   }
-  throw Object.assign(new Error("Tous les fournisseurs IA configurés sont indisponibles."), { statusCode: lastStatus === 504 ? 504 : 502 });
+  throw Object.assign(new Error("Tous les fournisseurs IA configurés sont indisponibles ou ont refusé la requête (dernier statut HTTP " + lastStatus + ")."), { statusCode: lastStatus === 504 ? 504 : 502 });
 }
