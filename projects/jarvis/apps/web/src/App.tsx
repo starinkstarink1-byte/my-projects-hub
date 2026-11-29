@@ -311,7 +311,7 @@ export default function App() {
         </section>
 
         <section className="composer-panel" aria-label="Talk to JARVIS">
-          <form className="composer" onSubmit={event => { event.preventDefault(); void sendText(draft, false); }}>
+          <form className="composer" onSubmit={event => { event.preventDefault(); void sendText(draft, voiceEnabled); }}>
             <input value={draft} onChange={event => setDraft(event.target.value)} placeholder="Ask JARVIS anything…" aria-label="Message JARVIS" maxLength={8000} />
             <div className="composer-actions">
               <button className={listening ? "icon-button recording" : "icon-button"} type="button" onClick={toggleVoice} aria-label={listening ? "Stop voice input" : "Talk to JARVIS"} title={listening ? "Stop listening" : "Talk to JARVIS"}>{listening ? "■" : "🎙"}</button>
@@ -325,17 +325,17 @@ export default function App() {
         {error && <div className="error-banner" role="alert">{error}</div>}
 
         <section className="suggestions" id="skills">
-          <button type="button" onClick={() => void sendText("Help me organize my homework, exams, and school week.")}>▤ School planner</button>
-          <button type="button" onClick={() => void sendText("What homework and exams do I have coming up? Use my saved school data.")}>◷ Upcoming work</button>
-          <button type="button" onClick={() => void sendText("Research this topic and show me the key facts and sources.")}>⌕ Research</button>
-          <button type="button" onClick={() => void sendText("Help me break this goal into a practical step-by-step plan.")}>✧ Plan a goal</button>
-          <button type="button" onClick={() => void sendText("Explain this to me like a tutor, then quiz me.")}>▣ Study coach</button>
+          <button type="button" onClick={() => void sendText("Help me organize my homework, exams, and school week.", voiceEnabled)}>▤ School planner</button>
+          <button type="button" onClick={() => void sendText("What homework and exams do I have coming up? Use my saved school data.", voiceEnabled)}>◷ Upcoming work</button>
+          <button type="button" onClick={() => void sendText("Research this topic and show me the key facts and sources.", voiceEnabled)}>⌕ Research</button>
+          <button type="button" onClick={() => void sendText("Help me break this goal into a practical step-by-step plan.", voiceEnabled)}>✧ Plan a goal</button>
+          <button type="button" onClick={() => void sendText("Explain this to me like a tutor, then quiz me.", voiceEnabled)}>▣ Study coach</button>
         </section>
 
         <section className="conversation-panel" aria-label="Conversation history">
           <div className="section-heading"><div><span className="section-kicker">LIVE SESSION</span><h2>Conversation</h2></div><button type="button" className="text-button" onClick={newConversation}>New chat</button></div>
           <div className="chat-log" ref={logRef} aria-live="polite">
-            {messages.slice(-12).map((message, index) => <article className={"message " + message.role} key={message.at + index}><span className="message-role">{message.role === "assistant" ? "JARVIS" : "YOU"}</span><p><MessageContent content={message.content} /></p><time>{new Date(message.at).toLocaleTimeString("en-CA", { hour: "2-digit", minute: "2-digit" })}</time></article>)}
+            {messages.slice(-12).map((message, index) => <article className={"message " + message.role} key={message.at + index}><span className="message-role">{message.role === "assistant" ? "JARVIS" : "YOU"}</span><p><MessageContent content={message.content} /></p>{message.role === "assistant" && <button type="button" className="speak-message" onClick={() => speak(message.content)} aria-label="Read this answer aloud">▶ Listen</button>}<time>{new Date(message.at).toLocaleTimeString("en-CA", { hour: "2-digit", minute: "2-digit" })}</time></article>)}
             {status === "thinking" && <div className="typing"><i /><i /><i /><span>JARVIS is thinking…</span></div>}
           </div>
         </section>
