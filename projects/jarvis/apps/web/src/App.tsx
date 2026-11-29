@@ -157,7 +157,7 @@ export default function App() {
   }
 
   function speak(text: string) {
-    if (!("speechSynthesis" in window)) {
+    if (typeof SpeechSynthesisUtterance === "undefined" || !window.speechSynthesis) {
       setError("Speech playback is not supported in this browser.");
       setStatus("idle");
       if (handsFreeRef.current) window.setTimeout(() => startListening(), 250);
