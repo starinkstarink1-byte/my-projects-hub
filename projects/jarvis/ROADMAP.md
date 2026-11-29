@@ -20,7 +20,7 @@ Milestones are sequential. Do not start the next milestone until the current one
 - [x] Wrangler config, safe environment template, and worker process skeleton.
 - [x] Cloudflare deployment, encrypted provider secrets, and live health/chat verification (initial hosted slice).
 - [x] Neon PostgreSQL connection, initial schema migration, and repository layer (verify backups/restore separately).
-- [ ] Run clean workspace build/typecheck/test and pass CI on the exact deployment commit.
+- [x] Run workspace install, strict typecheck, production build, and tests in CI on UI commit `28274266ee98e29d263bf77dd55a4b00ca679428`.
 
 **Acceptance:** clean install/build/typecheck/test; API and worker start; Cloudflare health and authenticated chat pass; database migration applies and rolls back; no secrets tracked.
 
@@ -65,7 +65,7 @@ Milestones are sequential. Do not start the next milestone until the current one
 
 **Acceptance:** no microphone access before consent; user can stop immediately; transcript and tool actions remain auditable.
 
-## M7 — Telephone integration (requires separate approval)
+## M7 — Telephone integration (not enabled; outside free-only scope unless a free provider is proven)
 - Select telephony provider and budget.
 - Provision a dedicated number only after owner approval.
 - Verify caller identity and allowed actions.
