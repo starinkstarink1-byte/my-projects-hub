@@ -371,6 +371,6 @@ function MessageContent({ content }: { content: string }) {
     if (!/^https?:\/\//i.test(part)) return part;
     const url = part.replace(/[),.;]+$/, "");
     const suffix = part.slice(url.length);
-    return <a key={index} href={url} target="_blank" rel="noreferrer">{url}</a> + suffix;
+    return <><a key={index} href={url} target="_blank" rel="noreferrer">{url}</a>{suffix}</>;
   })}</>;
 }
