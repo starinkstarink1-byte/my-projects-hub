@@ -6,7 +6,7 @@ M0 — Foundation.
 ## Repository state
 - Repository: `starinkstarink1-byte/my-projects-hub`
 - Working branch: `jarvis/foundation`
-- Scope: `projects/jarvis/` only.
+- Scope: `projects/jarvis/` plus the parent `projects/README.md` index entry only.
 - Existing `projects/ragdoll-hoops/` is out of scope and must not be modified.
 
 ## Claude review
