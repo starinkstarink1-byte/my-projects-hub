@@ -167,11 +167,14 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
         if (isUuid(body.conversationId)) {
           const existing = await db.select({ id: conversations.id }).from(conversations)
             .where(and(eq(conversations.id, body.conversationId), eq(conversations.ownerId, "owner"))).limit(1);
-          if (!existing.length) return json({ error: "conversation_not_found" }, 404);
-          conversationId = existing[0].id;
+          const existingConversation = existing[0];
+          if (!existingConversation) return json({ error: "conversation_not_found" }, 404);
+          conversationId = existingConversation.id;
         } else {
           const created = await db.insert(conversations).values({ title: lastUser.content.slice(0, 80) }).returning({ id: conversations.id });
-          conversationId = created[0].id;
+          const newConversation = created[0];
+          if (!newConversation) return json({ error: "conversation_create_failed" }, 500);
+          conversationId = newConversation.id;
         }
 
         await db.insert(messageRows).values({ conversationId, role: "user", content: lastUser.content });
