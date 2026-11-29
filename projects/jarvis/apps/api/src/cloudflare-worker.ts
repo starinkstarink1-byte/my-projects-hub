@@ -212,7 +212,9 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
           description: typeof body.description === "string" ? body.description.slice(0, 2000) : "",
           dueAt: typeof body.dueAt === "string" ? new Date(body.dueAt) : null
         }).returning();
-        return json({ task: created[0] }, 201);
+        const createdTask = created[0];
+        if (!createdTask) return json({ error: "task_create_failed" }, 500);
+        return json({ task: createdTask }, 201);
       }
 
       const taskMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]+)$/i);
@@ -223,7 +225,8 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
         if (!["open", "in_progress", "done", "cancelled"].includes(String(body.status))) return json({ error: "invalid_status" }, 400);
         const updated = await db.update(tasks).set({ status: String(body.status), updatedAt: new Date() })
           .where(and(eq(tasks.id, taskId), eq(tasks.ownerId, "owner"))).returning();
-        return updated.length ? json({ task: updated[0] }) : json({ error: "task_not_found" }, 404);
+        const updatedTask = updated[0];
+        return updatedTask ? json({ task: updatedTask }) : json({ error: "task_not_found" }, 404);
       }
 
       if (request.method === "GET" && url.pathname === "/api/memory") {
@@ -249,7 +252,9 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
           importance: Number.isInteger(importance) ? Math.max(1, Math.min(5, importance)) : 3,
           source: "user"
         }).returning();
-        return json({ memory: created[0] }, 201);
+        const createdMemory = created[0];
+        if (!createdMemory) return json({ error: "memory_create_failed" }, 500);
+        return json({ memory: createdMemory }, 201);
       }
 
       if (request.method === "GET" && url.pathname === "/api/approvals") {
@@ -265,7 +270,9 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
           actionType: body.actionType.slice(0, 100),
           payload: body.payload && typeof body.payload === "object" ? body.payload : {}
         }).returning();
-        return json({ approval: created[0] }, 201);
+        const createdApproval = created[0];
+        if (!createdApproval) return json({ error: "approval_create_failed" }, 500);
+        return json({ approval: createdApproval }, 201);
       }
 
       if (request.method === "GET" && url.pathname === "/api/agent-runs") {
@@ -280,7 +287,9 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
           agentName: body.agentName,
           input: body.input && typeof body.input === "object" ? body.input : {}
         }).returning();
-        return json({ run: created[0] }, 202);
+        const createdRun = created[0];
+        if (!createdRun) return json({ error: "agent_run_create_failed" }, 500);
+        return json({ run: createdRun }, 202);
       }
 
       return json({ error: "not_found" }, 404);
