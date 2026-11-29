@@ -32,7 +32,7 @@ export async function generateWithProvider(
   fetcher: typeof fetch = fetch
 ): Promise<{ answer: string; provider: ProviderName; model: string }> {
   const config = readProviderConfig(env);
-  const candidates: Array<{ name: ProviderName; key?: string; model: string; url: string }> =
+  const candidates: Array<{ name: ProviderName; key: string | undefined; model: string; url: string }> =
     config.JARVIS_DEFAULT_PROVIDER === "google"
       ? [
           { name: "google", key: config.GOOGLE_GEMINI_API_KEY, model: config.GOOGLE_GEMINI_MODEL, url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" },
