@@ -61,7 +61,7 @@ export function createJarvisServer({
         return json(res, 200, {
           status: "ok",
           service: "jarvis-api",
-          modelConfigured: Boolean(env.JARVIS_MODEL_API_KEY && env.JARVIS_MODEL_NAME),
+          modelConfigured: Boolean(env.JARVIS_MODEL_BASE_URL && env.JARVIS_MODEL_API_KEY && env.JARVIS_MODEL_NAME),
           providerConfigured: Boolean(env.JARVIS_MODEL_BASE_URL && env.JARVIS_MODEL_API_KEY && env.JARVIS_MODEL_NAME),
           timestamp: new Date().toISOString(),
         });
@@ -138,7 +138,7 @@ export function createJarvisServer({
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-cache",
           "x-content-type-options": "nosniff",
-          "content-length": html.length,
+          "content-length": Buffer.byteLength(html),
         });
         return res.end(html);
       }
