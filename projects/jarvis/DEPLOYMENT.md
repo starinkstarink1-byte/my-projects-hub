@@ -16,11 +16,12 @@ The Cloudflare GitHub app is restricted to the my-projects-hub repository. The w
 
 ## Required encrypted runtime secrets
 
+- DATABASE_URL (Neon PostgreSQL pooled connection string)
 - GROQ_API_KEY
 - GOOGLE_GEMINI_API_KEY
 - JARVIS_ACCESS_TOKEN
 
-The provider keys and owner access token are encrypted in Cloudflare. Never add them to this repository, CI logs, or browser bundles. The owner access token is entered in the app's private sign-in field and stored in the current tab's sessionStorage only.
+The Neon connection string, provider keys, and owner access token are encrypted in Cloudflare. The initial PostgreSQL schema is applied from `apps/api/migrations/0001_initial.sql`. Never add them to this repository, CI logs, or browser bundles. The owner access token is entered in the app's private sign-in field and stored in the current tab's sessionStorage only.
 
 ## Verification checklist
 
@@ -30,4 +31,4 @@ The provider keys and owner access token are encrypted in Cloudflare. Never add 
 - Confirm Groq is used first and Google Gemini is available as failover.
 - Check Cloudflare logs for errors without logging request bodies or secrets.
 
-This is the first hosted vertical slice, not the finished JARVIS product. PostgreSQL-backed memory, owner identity/session management, audit trail, approval workflows, durable scheduled jobs, and further integrations remain on the roadmap.
+This is the first hosted vertical slice, not the finished JARVIS product. PostgreSQL-backed conversations, tasks, memory records, agent runs, and approvals are now scaffolded. Owner identity/session management, audit trail, approval execution, durable scheduled jobs, and further integrations remain on the roadmap.
