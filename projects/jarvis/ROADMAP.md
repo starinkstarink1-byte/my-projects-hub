@@ -6,7 +6,7 @@ Milestones are sequential. Do not start the next milestone until the current one
 - [x] Confirm existing My Project Hub repository and collaboration rules.
 - [x] Create isolated `jarvis/foundation` branch.
 - [x] Add project charter, architecture, security baseline, roadmap, ADR, and handoff.
-- [ ] Resolve Claude's final-review blockers and complete ChatGPT lead review.
+- [x] Resolve Claude's final-review blockers and complete ChatGPT lead review.
 - [ ] Open a pull request; do not merge without owner review.
 
 **Exit criteria:** docs agree on scope, stack, security boundaries, and deferred costs; changes are limited to `projects/jarvis/` plus the single parent project-index entry; Claude and ChatGPT reviews pass.
