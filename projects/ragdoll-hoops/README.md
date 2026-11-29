@@ -75,9 +75,9 @@ The game is a single-file browser game (`index.html`) with:
 - Expanded the game to two players per side and changed the canvas to low-resolution nearest-neighbor rendering for a pixelated look.
 - Replaced shot-power charging with a moving timing cursor and a green perfect-release window inspired by NBA 2K.
 - Added contextual steals on contact during a jump and close-range dunk releases.
-- GitHub Actions run #72 passed all 26 regression tests; run #73 on the latest pixel-sprite head has passed the test step and is still completing.
+- GitHub Actions run #73 passed all 26 regression tests on the latest pixel-sprite head.
 - Claude Haiku 5.5 Low read-only review requested; response pending.
-- Browser manual acceptance is blocked because the requested Browser.lol session was stopped by the app/person. Do not create a replacement session unless the user explicitly authorizes it.
+- Browser.lol desktop smoke test on 0b0deab: 1P and 2P menu starts work; pixel court, four player sprites, scoreboard and W/Up HUD render; timer advances. No game JS errors. Browser automation only sends quick key presses, so sustained hold/release, actual baskets, steals and dunks remain unverified.
 - Important follow-ups: tune exact Basket Random timing/arm swing, replace procedural limbs with articulated ragdoll constraints, test real gameplay/steals/dunks, then add tournament modes.
 
 ## Tournament roadmap
@@ -98,4 +98,4 @@ The game is a single-file browser game (`index.html`) with:
 
 - Do not merge PR #1, #2, or #3 until their own acceptance checks pass and their stacked dependencies are resolved.
 - PR #3 targets `feature/ragdoll-shooting-modes` so the art/HUD milestone remains separate from the gameplay milestone.
-- Keep Browser.lol session `brl-v-v7-u30ta536sewlhr97cbx1xs7vv7de00pnn7myu1nkpl0agtx6mlbiet` open; use that exact session for ongoing browser QA.
+- Keep Browser.lol session `brl-v-v7-h0gxsydd81ls49zufzdb7mid31e9krl32hl69jxghit5r6iwtrdgk4` open; use that exact session for ongoing browser QA. The user handed control back and the latest feature-branch build is loaded in the game tab.
