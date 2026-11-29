@@ -43,7 +43,7 @@ M1 — Runnable application and first Cloudflare deployment (in progress).
 ## Current deployment state
 - Cloudflare Worker project wizard is configured for repository `my-projects-hub`, root path `projects/jarvis`, and the React web build + Wrangler deploy commands.
 - Encrypted deployment variables are entered in the Cloudflare create flow. Initial deployment has not yet been triggered/verified.
-- The new React app is the active application; the old standalone HTML page is a legacy design reference only.
+- The static HTML prototype and its old Node runtime have been removed from the active branch; the React + Vite app is now the only dashboard implementation.
 - No PostgreSQL database or persistent memory is provisioned yet. No public email, phone, purchase, deletion, or other external-action tools are enabled.
 - The JARVIS access token is separate from provider keys; the React app stores it only in the current tab's sessionStorage when entered.
 
