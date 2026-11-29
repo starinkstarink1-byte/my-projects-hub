@@ -70,15 +70,15 @@ The game is a single-file browser game (`index.html`) with:
 
 - Branch: [feature/br-controls-pixel-ragdoll](https://github.com/starinkstarink1-byte/ragdoll-hoops/tree/feature/br-controls-pixel-ragdoll)
 - Draft PR: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/4
-- Current head: `0b0deab49199ef26063a703f8aed85d5465b4607`.
+- Current head: `7fdcfdcb7ece2256610a7a745d82dc105ccf90f1`.
 - Replaced directional movement with one shared team key: W for Blue and Up Arrow for Red. Each key makes both teammates jump/swing; releasing throws if the team has possession.
 - Expanded the game to two players per side and changed the canvas to low-resolution nearest-neighbor rendering for a pixelated look.
 - Replaced shot-power charging with a moving timing cursor and a green perfect-release window inspired by NBA 2K.
 - Added contextual steals on contact during a jump and close-range dunk releases.
-- GitHub Actions run #73 passed all 26 regression tests on the latest pixel-sprite head.
-- Claude Haiku 5.5 Low read-only review requested; response pending.
-- Browser.lol desktop smoke test on 0b0deab: 1P and 2P menu starts work; pixel court, four player sprites, scoreboard and W/Up HUD render; timer advances. No game JS errors. Browser automation only sends quick key presses, so sustained hold/release, actual baskets, steals and dunks remain unverified.
-- Important follow-ups: tune exact Basket Random timing/arm swing, replace procedural limbs with articulated ragdoll constraints, test real gameplay/steals/dunks, then add tournament modes.
+- GitHub Actions run #83 passed all 27 regression tests on the latest head.
+- Claude Haiku 5.5 Low reviewed HEAD `e8a192c`: no blockers. Earlier blockers (stolen-ball freeze and solo ArrowUp keyup) were fixed; re-review of latest HEAD `7fdcfdc` is in progress.
+- Browser.lol desktop smoke test: 1P and 2P menu starts work; pixel court, four player sprites, scoreboard and W/Up HUD render; timer advances. No game JS errors. Browser automation only sends quick key presses, so sustained hold/release, actual baskets, steals and dunks remain unverified.
+- Important follow-ups: full manual hold/release gameplay acceptance; add visual feedback for GOOD timing; replace procedural limbs with articulated ragdoll constraints; then add tournament modes. CPU shot timer now resets after a steal.
 
 ## Tournament roadmap
 
