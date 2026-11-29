@@ -84,7 +84,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
             role: message.role === "assistant" ? "model" : "user",
             parts: [{ text: message.content }]
           })),
-          ...(researchIntent ? { tools: [{ google_search: {} }] } : {}),
+          ...(researchIntent ? { tools: [{ googleSearch: {} }] } : {}),
           generationConfig: { temperature: 0.4, maxOutputTokens: 2048 }
         });
       } else {
