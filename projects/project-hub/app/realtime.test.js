@@ -11,7 +11,7 @@ class FakeWebSocket extends EventTarget {
   constructor(url) { super(); this.url = url; FakeWebSocket.last = this; }
   open() { this.readyState = FakeWebSocket.OPEN; this.dispatchEvent(new Event("open")); }
   sendMessage(data) { this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(data) })); }
-  close(code = 1000) { this.readyState = FakeWebSocket.CLOSED; this.dispatchEvent(new CloseEvent("close", { code })); }
+  close(code = 1000) { this.readyState = FakeWebSocket.CLOSED; const event = new Event("close"); Object.defineProperty(event, "code", { value: code }); this.dispatchEvent(event); }
 }
 
 test("requires an explicit websocket gateway URL", () => {
