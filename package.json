@@ -1,0 +1,19 @@
+{
+  "name": "jarvis-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.22.0",
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "dev:web": "pnpm --filter @jarvis/web dev",
+    "dev:api": "pnpm --filter @jarvis/api dev",
+    "dev:worker": "pnpm --filter @jarvis/worker dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "node --test projects/jarvis/tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "tsx": "^4.20.6"
+  }
+}
