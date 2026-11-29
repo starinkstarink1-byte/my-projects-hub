@@ -12,7 +12,7 @@ new Script(html.slice(start + 8, end), { filename: "jarvis-inline.js" });
 
 for (const id of [
   "voiceBtn", "demoBtn", "stopBtn", "chatForm", "chatlog",
-  "taskForm", "tasks", "clearData", "micStatus", "presence"
+  "taskForm", "tasks", "clearData", "micStatus", "presence", "apiTokenBtn"
 ]) {
   assert.match(html, new RegExp('id="' + id + '"'), "Missing required UI element: " + id);
 }
@@ -21,4 +21,7 @@ assert.match(html, /localStorage/, "Expected browser-local persistence");
 assert.match(html, /SpeechRecognition|webkitSpeechRecognition/, "Expected optional speech recognition");
 assert.match(html, /speechSynthesis/, "Expected speech synthesis");
 assert.match(html, /prefers-reduced-motion/, "Expected reduced-motion support");
+assert.match(html, /fetch\(['"]\/api\/health['"]/, "Expected server health detection");
+assert.match(html, /fetch\(['"]\/api\/chat['"]/, "Expected server-side model chat integration");
+assert.match(html, /sessionStorage/, "Expected session-scoped access token storage");
 console.log("JARVIS prototype checks passed.");
