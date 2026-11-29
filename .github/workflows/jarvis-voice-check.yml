@@ -1,0 +1,28 @@
+name: JARVIS voice-first checks
+on:
+  pull_request:
+    branches: [jarvis/blue-interface]
+    paths:
+      - "projects/jarvis/voice-first/**"
+      - ".github/workflows/jarvis-voice-check.yml"
+  push:
+    branches: [jarvis/voice-first-liquid-glass]
+    paths:
+      - "projects/jarvis/voice-first/**"
+      - ".github/workflows/jarvis-voice-check.yml"
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check server syntax
+        working-directory: projects/jarvis/voice-first
+        run: node --check server.mjs
+      - name: Check browser script syntax
+        working-directory: projects/jarvis/voice-first
+        run: |
+          sed -n '/<script>/,/<\/script>/p' public/index.html | sed '1d;$d' > /tmp/jarvis-app.js
+          node --check /tmp/jarvis-app.js
