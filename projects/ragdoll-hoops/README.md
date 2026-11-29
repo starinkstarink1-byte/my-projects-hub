@@ -47,3 +47,17 @@ The game currently lives in a single `index.html` with inline CSS and JavaScript
 - Chrome desktop smoke check: page loaded, start button worked, canvas rendered, and timer advanced.
 - Final acceptance testing is desktop PC browser gameplay only, including actual scoring and keyboard controls. No mobile browser/device re-check is required.
 - Keep the PR in draft until desktop gameplay checks pass.
+
+## Latest gameplay milestone — 2026-11-29
+
+- Active implementation branch: [feature/realistic-br-ragdoll-mutations](https://github.com/starinkstarink1-byte/ragdoll-hoops/tree/feature/realistic-br-ragdoll-mutations)
+- Draft PR: [#6 — Rotate the court and rebuild Basket Random ragdoll gameplay](https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/6)
+- Rotated the playing court 90 degrees into a portrait, end-to-end layout; added grounded bases to the hoops.
+- Removed pixelated rendering and pixel fonts; rebuilt the court and player art with smooth vector drawing and animated ragdoll limbs.
+- Shot release now uses a hoop-targeted ballistic trajectory. W / Up Arrow remains the only input: hold to jump and raise both teammates, release to shoot; no E or separate shoot key.
+- Added mutation rounds: normal, ice court, heavy ball, moon gravity, long arms, giant players, and double points.
+- Balls leaving beyond the end lines restart the rally and choose a new mutation or a normal round.
+- Solo CPU now waits for a release window near the jump apex rather than shooting immediately on possession.
+- Validation: GitHub Actions run #106 passed 36/36 regression tests. Browser.lol desktop smoke check confirmed the latest game loads, solo mode starts, and the game tab console has no errors.
+- Remaining acceptance: human sustained hold/release feel, live shot scoring, and complete tournament runs. Keep PR #6 draft until these are manually verified.
+- Do not edit main directly. Keep this feature branch stacked on PR #5 until the gameplay acceptance is complete.
