@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
-const PROTOTYPE = resolve(ROOT, "prototype");
+const JARVIS_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const PROTOTYPE = resolve(JARVIS_ROOT, "prototype");
 
 function json(res, status, payload) {
   const body = JSON.stringify(payload);
