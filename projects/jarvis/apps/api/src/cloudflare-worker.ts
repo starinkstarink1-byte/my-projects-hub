@@ -103,6 +103,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
       if (!response.ok) {
         const providerError = (await response.text().catch(() => "")).slice(0, 300);
         console.warn("JARVIS provider request failed", provider.provider, response.status, providerError);
+        if (researchIntent && provider.provider === "google") searchFailureStatus = response.status;
         lastStatus = response.status;
         continue;
       }
@@ -118,7 +119,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
         ? data.candidates?.[0]?.content?.parts?.map(part => typeof part.text === "string" ? part.text : "").join("")
         : data.choices?.[0]?.message?.content;
       if (typeof answer !== "string" || !answer.trim()) throw new Error("The model provider returned an empty or invalid answer.");
-      if (researchIntent && !isGoogle) answer += "\n\nLive web search was unavailable for this response, so this answer is not web-grounded."; 
+      if (researchIntent && !isGoogle) answer += "\n\nLive web search was unavailable for this response" + (searchFailureStatus ? " (Gemini HTTP " + searchFailureStatus + ")" : "") + ", so this answer is not web-grounded."; 
       if (isGoogle && researchIntent) {
         const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
         const sources = [...new Map(chunks.filter(chunk => chunk.web?.uri).map(chunk => [chunk.web!.uri!, chunk.web!.title || chunk.web!.uri!] as const)).entries()];
@@ -128,6 +129,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
     } catch (error) {
       console.warn("JARVIS provider request error", provider.provider, error instanceof Error ? error.message : "unknown error");
       lastStatus = error instanceof Error && error.name === "AbortError" ? 504 : 502;
+      if (researchIntent && provider.provider === "google") searchFailureStatus = lastStatus;
     } finally {
       clearTimeout(timeout);
     }
