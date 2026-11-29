@@ -1,74 +1,40 @@
 # JARVIS — Handoff
 
-## Current milestone
-M1 — Cloudflare application deployed; voice-first UI and school-aware assistant improvements in progress.
+## Current state
+- Active branch: `jarvis/m1-cloud-runtime`
+- Draft PR: https://github.com/starinkstarink1-byte/my-projects-hub/pull/5
+- PR base: `jarvis/blue-interface`; do not merge or modify `main` without owner approval.
+- Live Worker URL documented by the project: https://jarvis-personal.starinkstarink1.workers.dev/
+- Project scope: `projects/jarvis/` only.
 
-## Repository state
-- Repository: `starinkstarink1-byte/my-projects-hub`
-- Foundation branch: `jarvis/foundation`
-- Active implementation branch: `jarvis/m1-cloud-runtime`
-- Scope: `projects/jarvis/` plus the parent `projects/README.md` index entry only.
-- Existing `projects/ragdoll-hoops/` is out of scope and must not be modified.
+## Latest UI work (2026-11-29)
+- Rebuilt the dashboard as a single, minimalist live-assistant screen inspired by the two Dribbble references: deep navy/blue palette, liquid-glass surfaces, centered luminous orb, small settings control, minimal text input, no chat bubbles or dense dashboard cards.
+- Recreated the orb from CSS: glossy sphere, layered energy core, moving light ribbons and filaments clipped inside the orb, subtle orbit rings outside, and different motion states for listening/thinking/speaking.
+- Removed remote Google Fonts dependency; uses system fonts and local CSS only.
+- Added a compact settings drawer with General, AI keys, School, and Memory sections. Provider readiness is visible, but secret values never enter the browser.
+- Existing chat history remains as a plain transcript, not message bubbles.
+- Added a hands-free browser voice loop: start by explicit microphone click, capture English-US speech, send to the assistant, speak the answer, then resume listening until the user stops. Text input remains available as fallback.
+- School items and memories remain accessible in Settings and use existing API routes.
+- Browser speech recognition and synthesis are free browser capabilities; support depends on the browser and microphone permission.
 
-## Claude review
-- Independent architecture review completed in Claude conversation “Architecture JARVIS: assistant IA personnel”.
-- Agreed: modular monolith, pnpm workspace, two processes (API + worker), PostgreSQL-first, Drizzle, provider adapters, no Redis/vector DB/telephony in M1.
-- Incorporated: isolated `packages/policy`, single-owner auth, TanStack Query, PostgreSQL-backed job storage, approval bound to exact action-argument hash and expiry.
+## Validation
+- GitHub Actions on commit `28274266ee98e29d263bf77dd55a4b00ca679428`: install, strict TypeScript typecheck, production build, and tests all succeeded.
+- Commit `776557b` failed typecheck because of SpeechSynthesis feature-detection narrowing; fixed in `2827426`, whose CI passed.
+- The previous assistant test confirmed a live text request returned the expected English response. This latest UI revision has not been visually/manual tested against the live Worker.
+- Browser.lol session requested by owner: `brl-v-v7-h0gxsydd81ls49zufzdb7mid31e9krl32hl69jxghit5r6iwtrdg4`. `browser_session_list` without a filter reports it active, but calls to `browser_session_list(session_id)`, `browser_snapshot(session_id)`, and `browser_tabs(session_id)` return `session_not_found`. Do not create or close another session. Live viewer link: https://browser.lol/en/viewer?id=brl-v-v7-h0gxsydd81ls49zufzdb7mid31e9krl32hl69jxghit5r6iwtrdg4
+- Claude has not performed a review of this UI revision. The prior Claude review covered the earlier architecture only. Do not claim a new Claude review until the actual review is received.
 
-## Decisions currently proposed
-- pnpm TypeScript workspace, React + Vite + TanStack Query, Fastify API, separate worker.
-- PostgreSQL + Drizzle migrations and initial database-backed job queue.
-- No Redis/vector DB/telephony provider until justified.
-- Claude and OpenAI behind provider adapters.
-- Separate `packages/policy` authorization engine; explicit, expiring approval bound to exact action payload for external/destructive/costly actions. Single-owner authentication first.
+## Runtime and cost policy
+- Existing encrypted Cloudflare secrets are used for provider keys and owner access. Never fetch, print, or commit secret values.
+- Keep Groq primary and Gemini fallback. Use free tiers only; provider quotas and rate limits apply. Never enable billing or use a paid API without explicit owner approval.
+- No paid fonts, paid UI libraries, or paid visual assets are required.
+- Browser voice is not a PSTN phone call. Real telephone calling requires a telephony provider and usually a paid number/minutes; it is not enabled and must remain off under the free-only constraint.
+- API keys belong in Cloudflare encrypted Worker secrets, not in the browser settings, localStorage, cookies, chat, or Git.
 
-## Work completed
-- Existing hub and collaboration guide inspected.
-- Dedicated foundation branch created from `main`; M1 implementation branch is based on the foundation branch.
-- Foundation documents authored and prior Claude architecture review incorporated.
-- Added a real React + Vite + strict TypeScript desktop application with the spherical blue orb; light rays are clipped inside the sphere.
-- Added a Fastify local API with validated chat payloads, Groq/Gemini provider routing, bounded timeouts and provider failover.
-- Added a Cloudflare Worker entrypoint to serve the built React assets and expose private chat/health routes.
-- Added a separate worker process skeleton and pnpm workspace with Wrangler deployment config.
-- Created Groq and Google Gemini API keys; entered both into Cloudflare's encrypted deployment variables, along with a separate JARVIS access token. Secret values were not added to Git or the chat.
-- Connected Cloudflare Workers & Pages to GitHub with access restricted to `my-projects-hub` only.
-
-## Validation completed
-- Claude's first review found six documentation blockers; all six corrections were committed.
-- Claude's final read-only re-review passed all six points.
-- ChatGPT lead review completed: architecture boundaries, security policy, scope, roadmap, and repository paths are consistent.
-- Documentation paths and cross-links checked against files on this branch.
-- No application code, secrets, paid services, or phone numbers were added.
-
-## Current deployment state
-- Cloudflare Worker project wizard is configured for repository `my-projects-hub`, root path `projects/jarvis`, and the React web build + Wrangler deploy commands.
-- Encrypted deployment variables are entered in the Cloudflare create flow. Initial deployment has not yet been triggered/verified.
-- The static HTML prototype and its old Node runtime have been removed from the active branch; the React + Vite app is now the only dashboard implementation.
-- No PostgreSQL database or persistent memory is provisioned yet. No public email, phone, purchase, deletion, or other external-action tools are enabled.
-- The JARVIS access token is separate from provider keys; the React app stores it only in the current tab's sessionStorage when entered.
-
-## Latest implementation update (2026-11-28)
-- Replaced the dense French dashboard with a simpler English, voice-first workspace inspired by the supplied orb reference: dark navy, centered liquid-energy sphere, contained moving light ribbons, a large composer, mic/send controls, quick skill prompts, and compact school/memory cards.
-- Added English-US browser speech recognition and speech synthesis. Voice recognition starts only after an explicit mic click; unsupported browsers keep text chat available.
-- Added homework/exam/quiz/project task capture with subject and due date using the existing task API.
-- Added School/Class memory category, automatic local browser backup, and downloadable JSON memory extract.
-- Changed the model system instruction to English-only and supplied saved school memories plus open dated school tasks as context. The model is explicitly forbidden from inventing a timetable or due dates.
-- Added Gemini Google Search grounding for research-intent prompts, with source URLs included in answers and rendered as clickable links. Research prompts prioritize Gemini; if it fails over to Groq, JARVIS explicitly labels the response as not web-grounded. A live test returned HTTP 429; Google AI Studio's pricing page confirms Search grounding is unavailable on the Free tier. Do not enable billing without owner approval.
-- Verified a live text request through the deployed app: the assistant returned the exact English test phrase. Actual microphone capture remains unverified because Browser.lol denied microphone permission.
-- CI typecheck, build, and tests passed on commit 26e0323, including English-only school context and mocked Gemini Search grounding. Later small API/UI commits are awaiting their own CI run.
-- The live Cloudflare settings show encrypted DATABASE_URL, GROQ_API_KEY, GOOGLE_GEMINI_API_KEY, and JARVIS_ACCESS_TOKEN entries. Secret values are not read or displayed. Updated the Google model variable from deprecated gemini-3.7-flash to gemini-3.8-flash.
-- Clearing browser site data can remove the local backup and sign-in token; server-side PostgreSQL memories are not erased by that action. The app now explains this and offers a JSON extract.
-
-## Validation / next actions
-- Fix and re-run the strict TypeScript CI failure before deploying; the initial failure was the optional provider-key type in `apps/api/src/providers.ts`.
-- Verify the latest CI run for the exact head commit, including API tests and React build.
-- Complete Cloudflare deployment and verify the live Worker health endpoint and protected chat.
-- Add PostgreSQL + Drizz­le schema/migrations and persistent conversation/task/memory storage.
-- Ask Claude for an independent code/security review after its quota resets; current Claude tab shows a Free plan reset at 01:10 on 2026-11-29. Do not claim a new review until it actually completes.
-- Keep all pull requests in draft; do not merge automatically.
-
-- CI workflow is configured; verify the run on the current branch before calling the tests green.
-- Run the server locally and confirm the dashboard API indicator and chat behavior.
-- Add persistent PostgreSQL storage and stronger owner authentication before any public deployment.
-- Claude is currently quota-limited until 2026-11-29 01:10 local time; request a read-only review after it resets.
-- Keep all pull requests in draft; do not merge automatically.
+## Remaining work
+1. Confirm Cloudflare deployed the latest branch commit and manually inspect the live UI.
+2. Test microphone permission, full listen → response → resume loop, stop behavior, and browser compatibility in Chrome.
+3. Ask Claude for an independent review of the current UI/API changes when the existing browser/Claude session is accessible.
+4. Add explicit error/recovery tests for voice disconnects and model quota failures.
+5. Continue implementing the roadmap (safe tool execution, approval flows, durable reminders, and integrations) without activating paid services.
+6. Keep PR #5 draft and do not merge automatically.
