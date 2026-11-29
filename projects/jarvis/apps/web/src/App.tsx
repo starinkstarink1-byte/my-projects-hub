@@ -346,8 +346,8 @@ export default function App() {
           <div className="section-heading"><div><span className="section-kicker">SYSTEM STATUS</span><h2>Your JARVIS</h2></div><span className={health ? "status-ready" : "status-wait"}>{health ? "LIVE" : "CONNECTING"}</span></div>
           <div className="system-stats">
             <div><span>API</span><strong>{health ? "Online" : "Offline"}</strong></div>
-            <div><span>GROQ</span><strong>{health?.providers.groq ? "Ready" : "Missing key"}</strong></div>
-            <div><span>GEMINI</span><strong>{health?.providers.google ? "Ready" : "Missing key"}</strong></div>
+            <div><span>GROQ</span><strong>{health?.providers.groq ? "Configured" : "Missing key"}</strong></div>
+            <div><span>GEMINI</span><strong>{health?.providers.google ? "Configured" : "Missing key"}</strong></div>
             <div><span>DATABASE</span><strong>{health?.databaseConfigured ? "Connected" : "Not connected"}</strong></div>
             <div><span>MEMORIES</span><strong>{memories.length}</strong></div>
             <div><span>OPEN ITEMS</span><strong>{openTasks.length}</strong></div>
