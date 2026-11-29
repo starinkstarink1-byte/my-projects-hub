@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { JARVIS_SPEECH_LOCALE, selectEnglishVoice } from "./voice.js";
 
 type Message = { role: "user" | "assistant"; content: string; at: string };
 type Health = { status: string; databaseConfigured: boolean; providers: { groq: boolean; google: boolean }; selectedProvider: string | null };
@@ -15,7 +16,7 @@ type RecognitionWindow = Window & { SpeechRecognition?: new () => Recognition; w
 
 const initialMessage: Message = {
   role: "assistant",
-  content: "Bonjour. Je suis JARVIS. Je suis prêt à vous écouter et à vous aider.",
+  content: "Hello. I'm JARVIS. I'm ready to listen and help.",
   at: new Date().toISOString()
 };
 
@@ -162,13 +163,10 @@ export default function App() {
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "fr-CA";
+    utterance.lang = JARVIS_SPEECH_LOCALE;
     utterance.rate = 0.98;
     utterance.pitch = 0.86;
-    const voices = window.speechSynthesis.getVoices();
-    const classicVoice = voices.find(voice => voice.lang.toLowerCase() === "fr-ca")
-      || voices.find(voice => voice.lang.toLowerCase().startsWith("fr") && /google|microsoft|thomas|henri|paul/i.test(voice.name))
-      || voices.find(voice => voice.lang.toLowerCase().startsWith("fr"));
+    const classicVoice = selectEnglishVoice(window.speechSynthesis.getVoices());
     if (classicVoice) utterance.voice = classicVoice;
     utterance.onstart = () => setStatus("speaking");
     utterance.onend = () => { setStatus("idle"); if (handsFreeRef.current) window.setTimeout(() => startListening(), 250); };
@@ -183,7 +181,7 @@ export default function App() {
     const SpeechRecognitionCtor = (window as RecognitionWindow).SpeechRecognition || (window as RecognitionWindow).webkitSpeechRecognition;
     if (!SpeechRecognitionCtor || !handsFreeRef.current || !accessToken) return;
     const recognition = new SpeechRecognitionCtor();
-    recognition.lang = "fr-CA"; recognition.interimResults = true; recognition.continuous = false; recognition.maxAlternatives = 1;
+    recognition.lang = JARVIS_SPEECH_LOCALE; recognition.interimResults = true; recognition.continuous = false; recognition.maxAlternatives = 1;
     transcriptRef.current = "";
     recognition.onresult = event => { transcriptRef.current = Array.from(event.results).map(result => result[0]?.transcript || "").join(" ").trim(); };
     recognition.onerror = event => { setListening(false); handsFreeRef.current = false; setError(event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access in Chrome settings." : "Voice input stopped. Please try again."); };
