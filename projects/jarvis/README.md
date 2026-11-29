@@ -11,6 +11,7 @@ JARVIS is a private, English-first personal assistant with a voice-first desktop
 - **Models:** Groq first, Google Gemini fallback (both configured as encrypted Cloudflare secrets).
 - **Database:** Neon PostgreSQL via Drizzle.
 - **Voice:** browser speech recognition (English US) and speech synthesis; microphone permission is requested only after the user presses the mic button.
+- **Research:** research-intent requests route to Gemini with Google Search grounding; grounded source URLs are shown as clickable links, and ungrounded fallback is labelled.
 - **School organizer:** homework, exams, quizzes, projects, subjects, due dates, and school memories.
 - **Memory:** PostgreSQL is the source of truth; local browser backup and downloadable JSON memory extract are provided.
 
