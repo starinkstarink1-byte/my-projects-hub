@@ -1,6 +1,6 @@
 # JARVIS — Personal Intelligence
 
-JARVIS is a private, English-first personal assistant with a minimalist, liquid-glass orb interface and hands-free browser voice, Groq/Gemini model routing, PostgreSQL-backed conversations and memory, and a school planner.
+JARVIS is a private, English-only personal assistant with a minimalist, liquid-glass orb interface and hands-free browser voice, Groq/Gemini model routing, PostgreSQL-backed conversations and memory, and a school planner.
 
 ## Current application
 
