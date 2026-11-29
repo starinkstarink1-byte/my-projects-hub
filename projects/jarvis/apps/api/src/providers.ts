@@ -79,7 +79,16 @@ export async function generateWithProvider(
         });
       }
 
-      const response = await fetcher(url, { method: "POST", headers, body, signal: controller.signal });
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => {
+          controller.abort();
+          reject(Object.assign(new Error("Provider request timed out"), { name: "AbortError" }));
+        }, 30_000);
+      });
+      const response = await Promise.race([
+        fetcher(url, { method: "POST", headers, body, signal: controller.signal }),
+        timeoutPromise
+      ]);
       if (!response.ok) {
         lastStatus = response.status;
         continue;
