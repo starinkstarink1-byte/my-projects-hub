@@ -2,7 +2,7 @@
 
 > Personal AI assistant designed to help plan, remember, and execute approved tasks reliably.
 
-**Status:** Foundation / architecture  
+**Status:** M1 implementation in progress — first Node.js runtime and dashboard API connection  
 **Owner:** Repository owner  
 **Technical lead:** ChatGPT  
 **Architecture reviewer:** Claude  
@@ -43,6 +43,9 @@ Claude's independent review agrees with the modular-monolith approach and recomm
 
 ## Repository map
 
+- [runtime/README.md](./runtime/README.md) — run the Node.js API, configure a server-side model provider, and understand deployment requirements.
+- [prototype/README.md](./prototype/README.md) — desktop dashboard prototype and browser features.
+
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — system boundaries and technology choices.
 - [ROADMAP.md](./ROADMAP.md) — milestones and acceptance criteria.
 - [SECURITY.md](./SECURITY.md) — security baseline and approval policy.
@@ -61,4 +64,4 @@ Claude's independent review agrees with the modular-monolith approach and recomm
 
 ## Current state
 
-Only planning documents are being established. No application code, provider credentials, cloud resources, or telephone services have been provisioned.
+The first Node.js server/API slice and dashboard API connection are implemented on `jarvis/m1-cloud-runtime`. Provider credentials and cloud hosting are not configured. The server is not production-ready for public exposure; follow `runtime/README.md` and `SECURITY.md`.
