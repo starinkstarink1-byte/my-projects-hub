@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050914"><title>JARVIS — Live Intelligence</title>
+<style>
+:root{color-scheme:dark;--ink:#eaf7ff;--muted:#8ca8c2;--cyan:#9cecff;--blue:#48baff;--glass:rgba(15,30,54,.48);--line:rgba(147,214,255,.17)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#050914;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#102e50 0%,#08162a 32%,#050914 72%);display:grid;place-items:center}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.3;background-image:linear-gradient(rgba(116,190,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(116,190,255,.035) 1px,transparent 1px);background-size:54px 54px;mask-image:radial-gradient(ellipse at center,#000,transparent 78%)}
+.ambient{position:fixed;width:68vmin;height:68vmin;border-radius:50%;background:radial-gradient(circle,#1a76b52b,transparent 68%);filter:blur(30px);pointer-events:none}
+.top{position:fixed;top:0;left:0;right:0;height:76px;padding:0 clamp(20px,4vw,54px);display:flex;align-items:center;justify-content:space-between;z-index:5}
+.brand{font-size:13px;font-weight:800;letter-spacing:.32em}.brand span{color:#74d9ff}.topright{display:flex;align-items:center;gap:18px;color:var(--muted);font-size:11px;letter-spacing:.13em}
+.pip{width:7px;height:7px;border-radius:50%;display:inline-block;background:#64e6b5;box-shadow:0 0 14px #64e6b5;margin-right:8px}.glass{background:linear-gradient(145deg,rgba(29,54,83,.42),rgba(8,18,34,.34));border:1px solid var(--line);box-shadow:inset 0 1px 0 #ffffff12,0 20px 80px #0005;backdrop-filter:blur(26px) saturate(145%);-webkit-backdrop-filter:blur(26px) saturate(145%)}
+main{position:relative;z-index:1;width:min(100%,900px);height:min(780px,calc(100dvh - 112px));display:flex;flex-direction:column;align-items:center;justify-content:center}
+.stage{width:min(76vw,570px);height:min(70vw,570px);max-height:61vh;position:relative;display:grid;place-items:center;isolation:isolate}
+canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 0 32px #31aaff24)}
+.orb-hit{position:absolute;width:47%;height:47%;border-radius:50%;border:0;background:transparent;cursor:pointer;outline:none}
+.orb-hit:focus-visible{box-shadow:0 0 0 2px #a5efff,0 0 0 8px #43baff55}
+.identity{text-align:center;margin-top:-5px}.identity h1{margin:0;font-size:clamp(24px,4vw,34px);font-weight:500;letter-spacing:.42em;padding-left:.42em;text-shadow:0 0 24px #77dfff55}.identity p{margin:12px 0 0;color:#a7c5dd;font-size:12px;letter-spacing:.15em;min-height:18px}
+.status{margin-top:25px;display:flex;align-items:center;gap:9px;color:#9bb8d0;font-size:10px;letter-spacing:.2em;text-transform:uppercase}.status i{width:6px;height:6px;border-radius:50%;background:var(--blue);box-shadow:0 0 10px var(--blue)}
+.controls{position:fixed;bottom:30px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:14px;z-index:5}
+.control{width:52px;height:52px;border-radius:18px;border:1px solid var(--line);background:rgba(13,29,50,.56);color:#ccefff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(20px);transition:.2s;box-shadow:inset 0 1px #ffffff12,0 8px 28px #0004}
+.control:hover{border-color:#82dfff88;background:#153758aa;transform:translateY(-2px)}.control.primary{width:62px;height:62px;border-radius:22px;background:linear-gradient(145deg,#167fbd,#0c3c68);border-color:#8be5ff88;box-shadow:0 0 34px #179ce955,inset 0 1px #ffffff55}.control svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.footnote{position:fixed;bottom:102px;left:0;right:0;text-align:center;color:#66839e;font-size:10px;letter-spacing:.12em}
+.settings{position:fixed;right:22px;top:86px;width:min(340px,calc(100vw - 32px));padding:20px;border-radius:22px;z-index:20;transform:translateY(-8px);opacity:0;pointer-events:none;transition:.22s}
+.settings.open{transform:translateY(0);opacity:1;pointer-events:auto}.settings h2{font-size:11px;letter-spacing:.2em;margin:0 0 18px;color:#bdeeff}.field{display:flex;flex-direction:column;gap:7px;margin:13px 0}.field label{font-size:10px;color:var(--muted);letter-spacing:.12em}.field input,.field select{width:100%;border:1px solid #294663;background:#071629;color:var(--ink);border-radius:10px;padding:11px 12px;outline:none}.field input:focus,.field select:focus{border-color:#69d4ff}.save{width:100%;border:1px solid #67d6ff66;background:#0e4770;color:#e8faff;border-radius:11px;padding:11px;cursor:pointer;margin-top:8px}.microcopy{font-size:10px;color:#7692ac;line-height:1.55;margin:12px 0 0}.toast{position:fixed;top:88px;left:50%;transform:translate(-50%,-8px);opacity:0;pointer-events:none;z-index:30;padding:10px 15px;border-radius:12px;background:#102943d9;border:1px solid #76d9ff55;color:#d9f5ff;font-size:11px;backdrop-filter:blur(20px);transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-height:640px){.stage{max-height:49vh;width:min(55vh,55vw);height:min(55vh,55vw)}.footnote{bottom:87px}.controls{bottom:16px}.identity p{margin-top:6px}.status{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-state="idle">
+<div class="ambient"></div>
+<header class="top"><div class="brand"><span>J</span>ARVIS</div><div class="topright"><span><i class="pip" id="healthPip"></i><span id="healthText">INITIALISATION</span></span><button class="control" id="settingsButton" aria-label="Paramètres" title="Paramètres" style="width:40px;height:40px;border-radius:14px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.8.54l-.05.07h-3.4l-.04-.08a1.7 1.7 0 0 0-1.55-1.02 1.7 1.7 0 0 0-.64.12l-.08.03-2.94-1.7.02-.08a1.7 1.7 0 0 0-.54-1.8l-.07-.05v-3.4l.08-.04a1.7 1.7 0 0 0 1.02-1.55 1.7 1.7 0 0 0-.12-.64l-.03-.08 1.7-2.94.08.02a1.7 1.7 0 0 0 1.8-.54l.05-.07h3.4l.04.08a1.7 1.7 0 0 0 1.55 1.02 1.7 1.7 0 0 0 .64-.12l.08-.03 2.94 1.7-.02.08a1.7 1.7 0 0 0 .54 1.8l.07.05v3.4z"/></svg></button></div></header>
+<main><section class="stage"><canvas id="orb" aria-label="Noyau lumineux JARVIS"></canvas><button class="orb-hit" id="orbButton" aria-label="Démarrer ou arrêter la conversation vocale"></button></section><div class="identity"><h1>JARVIS</h1><p id="presence">Touchez l’orbe pour commencer</p></div><div class="status"><i></i><span id="stateLabel">EN VEILLE</span></div></main>
+<div class="footnote" id="hint">ALT + ESPACE · CONVERSATION VOCALE</div>
+<nav class="controls"><button class="control" id="stopButton" aria-label="Arrêter" title="Arrêter"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button><button class="control primary" id="talkButton" aria-label="Parler à JARVIS" title="Parler"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button class="control" id="muteButton" aria-label="Couper la voix" title="Couper la voix"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/></svg></button></nav>
+<div class="settings glass" id="settings"><h2>RÉGLAGES JARVIS</h2><div class="field"><label for="shortcut">RACCOURCI VOCAL</label><select id="shortcut"><option value="Alt+Space">Alt + Espace</option><option value="Control+Space">Ctrl + Espace</option><option value="Space">Espace</option></select></div><div class="field"><label for="language">LANGUE DE RECONNAISSANCE</label><select id="language"><option value="fr-CA">Français (Canada)</option><option value="fr-FR">Français (France)</option><option value="en-US">English (US)</option></select></div><div class="field"><label for="voiceMode">VOIX DE JARVIS</label><select id="voiceMode"><option value="auto">ElevenLabs si configuré · sinon voix locale</option><option value="local">Voix locale gratuite</option><option value="eleven">ElevenLabs (si clé configurée)</option></select></div><div class="field"><label for="modelName">MODÈLE LOCAL</label><input id="modelName" value="qwen2.5:3b" maxlength="80" disabled></div><button class="save" id="saveSettings">Enregistrer les réglages</button><p class="microcopy">JARVIS utilise Ollama sur cet ordinateur. Aucune clé n’est demandée dans l’interface. ElevenLabs est facultatif et son forfait gratuit est limité. Pas de Cloudflare.</p></div>
+<div class="toast" id="toast"></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const canvas=$("orb"),ctx=canvas.getContext("2d");
+const state={mode:"idle",active:false,muted:false,recognition:null,history:[],voices:[],audio:null,raf:0,level:0,settings:{shortcut:"Alt+Space",language:"fr-CA",voiceMode:"auto"}};
+const systemPrompt="Tu es JARVIS, un assistant vocal personnel, naturel, calme, vif et utile. Réponds en français canadien sauf si l'utilisateur parle une autre langue. Parle comme dans une conversation orale, avec des phrases claires et concises. N'utilise jamais de listes longues à l'oral sauf demande explicite. Tu es honnête sur tes capacités et ne prétends jamais avoir exécuté une action que tu n'as pas réellement faite.";
+function toast(text){const el=$("toast");el.textContent=text;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),3200)}
+function setMode(mode,presence,label){state.mode=mode;document.body.dataset.state=mode;$("presence").textContent=presence;$("stateLabel").textContent=label}
+function resize(){const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+window.addEventListener("resize",resize);resize();
+let seed=1;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const particles=Array.from({length:145},()=>({a:rand()*Math.PI*2,r:.17+rand()*.31,s:.35+rand()*1.3,p:rand()*6.28}));
+function draw(t){
+ const w=canvas.clientWidth,h=canvas.clientHeight,cx=w/2,cy=h/2,R=Math.min(w,h)*.34;
+ ctx.clearRect(0,0,w,h);
+ const speed=state.mode==="thinking"?1.8:state.mode==="speaking"?1.3:state.mode==="listening"?1.05:.34;
+ const pulse=state.mode==="speaking"?.12+.07*Math.sin(t*.012):state.mode==="listening"?.07+.035*Math.sin(t*.018):state.mode==="thinking"?.045+.035*Math.sin(t*.008):.025+.018*Math.sin(t*.0018);
+ const glow=ctx.createRadialGradient(cx,cy,2,cx,cy,R*1.9);glow.addColorStop(0,state.mode==="thinking"?"#6b62ff20":"#3ecbff25");glow.addColorStop(1,"#06102000");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ for(let ring=0;ring<4;ring++){ctx.beginPath();ctx.ellipse(cx,cy,R*(.78+ring*.16)*(1+pulse),R*(.23+ring*.045),t*.00015*(ring%2?1:-1)+ring*.7,0,Math.PI*2);ctx.strokeStyle="rgba(118,211,255,"+(0.15-ring*.025)+")";ctx.lineWidth=ring===0?1.5:.7;ctx.stroke()}
+ for(const p of particles){const a=p.a+t*.00012*speed*(p.r<.3?1:-.65),rr=R*p.r*(1+pulse*.7);const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.82;const alpha=.24+.48*(.5+.5*Math.sin(t*.002*p.s+p.p));ctx.beginPath();ctx.arc(x,y,p.s*(state.mode==="speaking"?1.3:1),0,Math.PI*2);ctx.fillStyle="rgba(155,231,255,"+alpha+")";ctx.fill()}
+ const coreR=R*(.66+pulse);
+ const base=ctx.createRadialGradient(cx-R*.22,cy-R*.27,2,cx,cy,coreR);
+ if(state.mode==="thinking"){base.addColorStop(0,"#f3eaff");base.addColorStop(.12,"#a4a4ff");base.addColorStop(.42,"#4d61c9");base.addColorStop(.78,"#132b67");base.addColorStop(1,"#07152e")}
+ else if(state.mode==="listening"){base.addColorStop(0,"#f4ffff");base.addColorStop(.13,"#a4faff");base.addColorStop(.43,"#38c6ed");base.addColorStop(.8,"#07518a");base.addColorStop(1,"#07172f")}
+ else{base.addColorStop(0,"#efffff");base.addColorStop(.1,"#b6f3ff");base.addColorStop(.35,"#56caff");base.addColorStop(.7,"#1266a7");base.addColorStop(1,"#071a37")}
+ ctx.beginPath();ctx.arc(cx,cy,coreR,0,Math.PI*2);ctx.fillStyle=base;ctx.shadowBlur=55+35*pulse;ctx.shadowColor=state.mode==="thinking"?"#777aff":"#42caff";ctx.fill();ctx.shadowBlur=0;
+ ctx.save();ctx.beginPath();ctx.arc(cx,cy,coreR*.94,0,Math.PI*2);ctx.clip();
+ for(let i=0;i<7;i++){const y=cy-coreR+i*coreR*.31+Math.sin(t*.0015+i)*coreR*.07;ctx.beginPath();ctx.ellipse(cx+Math.sin(t*.0005+i)*coreR*.22,y,coreR*(.55+Math.sin(t*.001+i)*.08),coreR*.16,t*.0003+i,0,Math.PI*2);ctx.strokeStyle="rgba(198,248,255,"+(.08+i*.012)+")";ctx.lineWidth=2;ctx.stroke()}
+ const sheen=ctx.createRadialGradient(cx-coreR*.33,cy-coreR*.42,1,cx-coreR*.2,cy-coreR*.25,coreR*.85);sheen.addColorStop(0,"#ffffffa0");sheen.addColorStop(.3,"#b5f7ff25");sheen.addColorStop(1,"#ffffff00");ctx.fillStyle=sheen;ctx.fillRect(cx-coreR,cy-coreR,coreR*2,coreR*2);ctx.restore();
+ ctx.beginPath();ctx.arc(cx,cy,coreR+6+Math.sin(t*.002)*3,0,Math.PI*2);ctx.strokeStyle="rgba(158,230,255,.45)";ctx.lineWidth=1;ctx.stroke();
+ state.raf=requestAnimationFrame(draw)
+}
+state.raf=requestAnimationFrame(draw);
+function speechApi(){return window.SpeechRecognition||window.webkitSpeechRecognition}
+function stopRecognition(){if(state.recognition){try{state.recognition.onend=null;state.recognition.stop()}catch{}state.recognition=null}}
+function listen(){const SR=speechApi();if(!SR){toast("La reconnaissance vocale n’est pas disponible dans ce navigateur. Essaie Chrome.");setMode("idle","Reconnaissance vocale indisponible","INDISPONIBLE");state.active=false;return}
+ if(state.mode==="speaking"){stopSpeech()}
+ stopRecognition();const rec=new SR();state.recognition=rec;rec.lang=state.settings.language;rec.interimResults=true;rec.continuous=false;let finalText="";
+ rec.onstart=()=>setMode("listening","Je vous écoute…","À L’ÉCOUTE");
+ rec.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part}if(interim)setMode("listening",interim,"À L’ÉCOUTE")};
+ rec.onerror=e=>{if(e.error!=="no-speech"&&e.error!=="aborted")toast("Micro : "+e.error)};
+ rec.onend=()=>{state.recognition=null;if(finalText.trim()&&state.active)ask(finalText.trim());else if(state.active){setMode("idle","Je suis là. Vous pouvez parler.","EN VEILLE");}};
+ try{rec.start()}catch{toast("Impossible d’activer le micro. Vérifie les permissions.");state.active=false;setMode("idle","Microphone non disponible","EN VEILLE")}
+}
+async function ask(text){
+ setMode("thinking","Je réfléchis…","ANALYSE");state.history.push({role:"user",content:text});state.history=state.history.slice(-14);
+ try{
+  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[{role:"system",content:systemPrompt},...state.history]})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Erreur IA");
+  const answer=(data.text||"Je n’ai pas de réponse pour le moment.").trim();state.history.push({role:"assistant",content:answer});state.history=state.history.slice(-14);await speak(answer);
+ }catch(error){state.active=false;setMode("idle","Le cerveau local n’est pas connecté","HORS LIGNE");toast(error.message+" · Lance Ollama puis recharge.");}
+}
+function stopSpeech(){if(state.audio){state.audio.pause();state.audio=null}if("speechSynthesis"in window)window.speechSynthesis.cancel()}
+async function speak(text){
+ if(state.muted){setMode("idle","Je suis prêt pour la suite.","EN VEILLE");if(state.active)listen();return}
+ setMode("speaking","Je vous réponds…","JE PARLE");
+ const mode=state.settings.voiceMode;
+ if(mode!=="local"){
+  try{const response=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});if(response.ok&&response.status!==204&&response.headers.get("content-type")?.includes("audio")){const blob=await response.blob();const audio=new Audio(URL.createObjectURL(blob));state.audio=audio;audio.onended=()=>{state.audio=null;setMode("idle","Je vous écoute encore.","EN VEILLE");if(state.active)listen()};audio.onerror=()=>{state.audio=null;fallbackSpeak(text)};await audio.play();return}else if(mode==="eleven")toast("ElevenLabs n’est pas configuré. Voix locale utilisée.");}catch{if(mode==="eleven")toast("ElevenLabs indisponible. Voix locale utilisée.")}
+ }
+ fallbackSpeak(text)
+}
+function fallbackSpeak(text){
+ if(!("speechSynthesis"in window)){state.active=false;setMode("idle","Synthèse vocale indisponible","EN VEILLE");return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=state.settings.language;u.rate=.96;u.pitch=.88;
+ const voices=speechSynthesis.getVoices();const wanted=voices.find(v=>v.lang.toLowerCase().startsWith(state.settings.language.toLowerCase())&&/male|thomas|henri|paul|daniel|antoine/i.test(v.name))||voices.find(v=>v.lang.toLowerCase().startsWith(state.settings.language.toLowerCase()));if(wanted)u.voice=wanted;
+ u.onend=()=>{setMode("idle","Je vous écoute encore.","EN VEILLE");if(state.active)listen()};u.onerror=()=>{state.active=false;setMode("idle","Voix indisponible","EN VEILLE")};speechSynthesis.speak(u)
+}
+function start(){if(state.active){state.active=false;stopRecognition();stopSpeech();setMode("idle","Conversation terminée","EN VEILLE");return}state.active=true;listen()}
+function stop(){state.active=false;stopRecognition();stopSpeech();setMode("idle","Je suis en veille.","EN VEILLE")}
+$("talkButton").addEventListener("click",start);$("orbButton").addEventListener("click",start);$("stopButton").addEventListener("click",stop);
+$("muteButton").addEventListener("click",()=>{state.muted=!state.muted;$("muteButton").style.opacity=state.muted?".45":"1";if(state.muted)stopSpeech();toast(state.muted?"Voix coupée":"Voix activée")});
+const saved=JSON.parse(localStorage.getItem("jarvis.voice.settings")||"null");if(saved)state.settings={...state.settings,...saved};
+function fillSettings(){$("shortcut").value=state.settings.shortcut;$("language").value=state.settings.language;$("voiceMode").value=state.settings.voiceMode}
+fillSettings();
+$("settingsButton").addEventListener("click",()=>$("settings").classList.toggle("open"));
+$("saveSettings").addEventListener("click",()=>{state.settings={shortcut:$("shortcut").value,language:$("language").value,voiceMode:$("voiceMode").value};localStorage.setItem("jarvis.voice.settings",JSON.stringify(state.settings));$("hint").textContent=state.settings.shortcut.replace("Alt","ALT").replace("Control","CTRL").replace("Space","ESPACE")+" · CONVERSATION VOCALE";$("settings").classList.remove("open");toast("Réglages enregistrés")});
+document.addEventListener("click",e=>{if(!$("settings").contains(e.target)&&!$("settingsButton").contains(e.target))$("settings").classList.remove("open")});
+function shortcutPressed(e){if(e.repeat)return;const target=e.target;if(target instanceof HTMLElement&&["INPUT","TEXTAREA","SELECT"].includes(target.tagName))return;const key=state.settings.shortcut;const match=key==="Space"?e.code==="Space"&&!e.altKey&&!e.ctrlKey:key==="Alt+Space"?e.code==="Space"&&e.altKey:key==="Control+Space"?e.code==="Space"&&e.ctrlKey:false;if(match){e.preventDefault();if(state.active&&state.mode==="speaking"){stopSpeech();listen()}else if(!state.active)start();}}
+document.addEventListener("keydown",shortcutPressed);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")stop()});
+async function health(){try{const r=await fetch("/api/health");const d=await r.json();$("healthText").textContent=d.ollama?"LOCAL CORE READY":"OLLAMA OFFLINE";$("healthPip").style.background=d.ollama?"#64e6b5":"#ffc16b";$("healthPip").style.boxShadow=d.ollama?"0 0 14px #64e6b5":"0 0 14px #ffc16b";$("modelName").value=d.model||"qwen2.5:3b";if(!d.ollama)toast("Installe Ollama et le modèle qwen2.5:3b pour activer le cerveau.");}catch{$("healthText").textContent="SERVER OFFLINE";}}
+health();setInterval(health,30000);
+if("speechSynthesis"in window)speechSynthesis.getVoices();
+})();
+</script>
+</body></html>
