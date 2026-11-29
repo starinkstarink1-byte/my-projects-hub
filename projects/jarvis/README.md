@@ -37,6 +37,10 @@
 - Multi-user collaboration and native mobile apps.
 - Guaranteed 24/7 uptime. A cloud deployment can run continuously, but real availability depends on hosting, provider uptime, monitoring, and budget.
 
+## Initial architecture review
+
+Claude's independent review agrees with the modular-monolith approach and recommends a separately testable `packages/policy/` package. The initial deployment is intentionally single-owner; multi-tenant authorization is out of scope until requested. See the architecture and ADR for the detailed decisions.
+
 ## Repository map
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — system boundaries and technology choices.
