@@ -129,11 +129,11 @@ describe("Cloudflare edge runtime", () => {
     let calls = 0;
     const result = await generate([{ role: "user", content: "Research the latest headset statistics" }], env, async (_url, init) => {
       calls += 1;
-      if (calls === 1) return new Response(JSON.stringify({ error: { message: "Search not enabled" } }), { status: 403 });
+      if (calls === 1) return new Response(JSON.stringify({ error: { message: "Free-tier Search quota exceeded" } }), { status: 429 });
       return new Response(JSON.stringify({ choices: [{ message: { content: "Fallback summary." } }] }), { status: 200 });
     });
     expect(result.provider).toBe("groq");
-    expect(result.answer).toContain("Gemini HTTP 403");
+    expect(result.answer).toContain("Gemini HTTP 429");
     expect(result.answer).toContain("not web-grounded");
   });
   it("exports every PostgreSQL memory, task, conversation, and message row", async () => {
