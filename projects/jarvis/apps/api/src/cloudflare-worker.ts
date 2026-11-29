@@ -100,7 +100,12 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
         fetcher(endpoint, { method: "POST", headers, body: requestBody, signal: controller.signal }),
         timeoutPromise
       ]);
-      if (!response.ok) { lastStatus = response.status; continue; }
+      if (!response.ok) {
+        const providerError = (await response.text().catch(() => "")).slice(0, 300);
+        console.warn("JARVIS provider request failed", provider.provider, response.status, providerError);
+        lastStatus = response.status;
+        continue;
+      }
       const data = await response.json() as {
         model?: string;
         choices?: Array<{ message?: { content?: unknown } }>;
@@ -121,6 +126,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
       }
       return { answer: answer.trim(), provider: provider.provider, model: data.model || provider.model };
     } catch (error) {
+      console.warn("JARVIS provider request error", provider.provider, error instanceof Error ? error.message : "unknown error");
       lastStatus = error instanceof Error && error.name === "AbortError" ? 504 : 502;
     } finally {
       clearTimeout(timeout);
