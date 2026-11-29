@@ -65,12 +65,34 @@ The game is a single-file browser game (`index.html`) with:
 - Browser.lol desktop smoke test: both 1P and 2P menu buttons start a match, the timer advances, and the court, characters, scoreboard and control HUD render. No page JavaScript errors were observed.
 - Still pending: manually charge/release a human shot, verify a real basket, and inspect the HUD at a reduced desktop window size.
 
+
+### 4. Basket Random controls, pixel rendering and timing shots
+
+- Branch: [feature/br-controls-pixel-ragdoll](https://github.com/starinkstarink1-byte/ragdoll-hoops/tree/feature/br-controls-pixel-ragdoll)
+- Draft PR: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/4
+- Current head: `62df857ed9bc3cac74764ddf23b19cd0d1536058`.
+- Replaced directional movement with one shared team key: W for Blue and Up Arrow for Red. Each key makes both teammates jump/swing; releasing throws if the team has possession.
+- Expanded the game to two players per side and changed the canvas to low-resolution nearest-neighbor rendering for a pixelated look.
+- Replaced shot-power charging with a moving timing cursor and a green perfect-release window inspired by NBA 2K.
+- Added contextual steals on contact during a jump and close-range dunk releases.
+- GitHub Actions run #72 passed the 26-test regression suite.
+- Claude Haiku 5.5 Low read-only review requested; response pending.
+- Browser manual acceptance is blocked because the requested Browser.lol session was stopped by the app/person. Do not create a replacement session unless the user explicitly authorizes it.
+- Important follow-ups: tune exact Basket Random timing/arm swing, replace procedural limbs with articulated ragdoll constraints, test real gameplay/steals/dunks, then add tournament modes.
+
+## Tournament roadmap
+
+- **Classic Cup:** 8/16-team single-elimination bracket, quarter-finals/semis/final, match results and champion screen.
+- **Champions League-style:** 32 teams in 8 groups of 4, home/away group fixtures, standings (points, goal-difference equivalent/basket differential, points scored), top two qualify, then round of 16, quarter-finals, semi-finals and final.
+- Persist tournament progress locally with a versioned save and migration; allow quick match results and resume.
+- Tournament mode must use the same one-button core gameplay as quick match.
+
 ## Next priorities
 
-1. Finish manual desktop acceptance for the current visual/gameplay milestones (shot meter, actual basket, reduced-window HUD readability).
-2. Start a separate active-ragdoll milestone: articulated limbs/joints, spring-driven posture recovery, limp reactions on impact.
-3. Tune hoop/backboard collisions, shot arcs, rim bounces and dunk feel.
-4. Add polish (sound, hit-stop, celebrations and court modifiers) after physics and core gameplay are stable.
+1. Finish manual desktop acceptance for the one-button movement, green-window shots, steals, dunks and scoring.
+2. Implement true articulated ragdoll constraints and spring-driven posture recovery for all four players.
+3. Build Classic Cup and Champions League-style tournaments with persistent progress.
+4. Tune hoop/backboard collisions, shot arcs, rim bounces and dunk feel; add pixel-art court/player variants and polish.
 
 ## Handoff
 
