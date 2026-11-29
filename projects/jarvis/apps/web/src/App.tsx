@@ -2,19 +2,27 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 type Message = { role: "user" | "assistant"; content: string; at: string };
 type Health = { status: string; databaseConfigured: boolean; providers: { groq: boolean; google: boolean }; selectedProvider: string | null };
-type Task = { id: string; title: string; description: string; status: string };
+type Task = { id: string; title: string; description: string; status: string; dueAt?: string | null };
 type Memory = { id: string; category: string; content: string; importance: number };
+type Recognition = {
+  lang: string; interimResults: boolean; maxAlternatives: number;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void; stop(): void;
+};
+type RecognitionWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
 
 const initialMessage: Message = {
   role: "assistant",
-  content: "Bonjour. Je suis JARVIS. Votre espace privé est prêt. Connectez-vous pour retrouver vos conversations et votre mémoire.",
+  content: "Hello. I'm JARVIS. I'm ready to help you plan, learn, research, and get things done. Tap the microphone and talk to me, or type below.",
   at: new Date().toISOString()
 };
 
 export default function App() {
   const [messages, setMessages] = useState<Message[]>([initialMessage]);
   const [health, setHealth] = useState<Health | null>(null);
-  const [status, setStatus] = useState<"idle" | "thinking" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "thinking" | "error" | "speaking">("idle");
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
   const [accessToken, setAccessToken] = useState(() => sessionStorage.getItem("jarvis_access_token") || "");
@@ -23,17 +31,24 @@ export default function App() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [memories, setMemories] = useState<Memory[]>([]);
   const [taskDraft, setTaskDraft] = useState("");
+  const [taskKind, setTaskKind] = useState("Homework");
+  const [taskSubject, setTaskSubject] = useState("");
+  const [taskDue, setTaskDue] = useState("");
   const [memoryDraft, setMemoryDraft] = useState("");
+  const [memoryCategory, setMemoryCategory] = useState("school");
+  const [listening, setListening] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [activeSection, setActiveSection] = useState("home");
   const logRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<Recognition | null>(null);
+  const transcriptRef = useRef("");
 
   async function refreshHealth() {
     try {
       const response = await fetch("/api/health", { cache: "no-store" });
-      if (!response.ok) throw new Error("API indisponible");
+      if (!response.ok) throw new Error("API unavailable");
       setHealth(await response.json() as Health);
-    } catch {
-      setHealth(null);
-    }
+    } catch { setHealth(null); }
   }
 
   useEffect(() => {
@@ -56,111 +71,139 @@ export default function App() {
         if (conversationResponse.ok) {
           const data = await conversationResponse.json() as { conversations?: Array<{ id: string }> };
           let selectedId = conversationId;
-          const latestConversation = data.conversations?.[0];
-          if (!selectedId && latestConversation) selectedId = latestConversation.id;
+          const latest = data.conversations?.[0];
+          if (!selectedId && latest) selectedId = latest.id;
           if (selectedId) {
-            const messageResponse = await fetch("/api/conversations/" + selectedId + "/messages", { headers });
-            if (messageResponse.ok) {
-              const messageData = await messageResponse.json() as { messages?: Array<{ role: "user" | "assistant"; content: string; createdAt: string }> };
-              const restored = (messageData.messages || []).map(item => ({ role: item.role, content: item.content, at: item.createdAt }));
+            const response = await fetch("/api/conversations/" + selectedId + "/messages", { headers });
+            if (response.ok) {
+              const body = await response.json() as { messages?: Array<{ role: "user" | "assistant"; content: string; createdAt: string }> };
+              const restored = (body.messages || []).map(item => ({ role: item.role, content: item.content, at: item.createdAt }));
               if (active) setMessages(restored.length ? restored : [initialMessage]);
-              if (active) {
-                setConversationId(selectedId);
-                localStorage.setItem("jarvis_conversation_id", selectedId);
-              }
+              if (active) { setConversationId(selectedId); localStorage.setItem("jarvis_conversation_id", selectedId); }
             }
-          } else if (active) {
-            setMessages([initialMessage]);
-          }
+          } else if (active) setMessages([initialMessage]);
         }
-        const [taskResponse, memoryResponse] = await Promise.all([
-          fetch("/api/tasks", { headers }),
-          fetch("/api/memory", { headers })
-        ]);
+        const [taskResponse, memoryResponse] = await Promise.all([fetch("/api/tasks", { headers }), fetch("/api/memory", { headers })]);
         if (active && taskResponse.ok) {
-          const data = await taskResponse.json() as { tasks?: Task[] };
-          setTasks(data.tasks || []);
+          const body = await taskResponse.json() as { tasks?: Task[] };
+          setTasks(body.tasks || []);
         }
         if (active && memoryResponse.ok) {
-          const data = await memoryResponse.json() as { memories?: Memory[] };
-          setMemories(data.memories || []);
+          const body = await memoryResponse.json() as { memories?: Memory[] };
+          setMemories(body.memories || []);
         }
-      } catch {
-        if (active) setError("Impossible de charger la mémoire JARVIS. Vérifiez la connexion.");
-      }
+      } catch { if (active) setError("I couldn't load your workspace. Check your connection and try again."); }
     }
     void loadWorkspace();
     return () => { active = false; };
   }, [accessToken]);
 
-  async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const content = draft.trim();
+  useEffect(() => {
+    if (!accessToken) return;
+    const backup = { version: 1, exportedAt: new Date().toISOString(), messages, tasks, memories };
+    try { localStorage.setItem("jarvis_memory_backup", JSON.stringify(backup)); } catch { /* Browser storage can be full; server remains the source of truth. */ }
+  }, [accessToken, messages, tasks, memories]);
+
+  async function sendText(text: string, speakReply = false) {
+    const content = text.trim();
     if (!content || status === "thinking") return;
-    if (!accessToken) {
-      setError("Connectez votre session privée avant d'envoyer un message.");
-      return;
-    }
+    if (!accessToken) { setError("Connect your private JARVIS access token first."); return; }
     const next = [...messages, { role: "user" as const, content, at: new Date().toISOString() }];
     setMessages(next);
     setDraft("");
     setError("");
     setStatus("thinking");
     const controller = new AbortController();
-    const requestTimeout = window.setTimeout(() => controller.abort(), 45_000);
+    const timeout = window.setTimeout(() => controller.abort(), 45000);
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
-        body: JSON.stringify({
-          messages: next.slice(-20).map(({ role, content }) => ({ role, content })),
-          ...(conversationId ? { conversationId } : {})
-        }),
+        body: JSON.stringify({ messages: next.slice(-20).map(({ role, content: item }) => ({ role, content: item })), ...(conversationId ? { conversationId } : {}) }),
         signal: controller.signal
       });
       const data = await response.json() as { answer?: string; message?: string; provider?: string; conversationId?: string };
-      if (!response.ok || !data.answer) throw new Error(data.message || "Le serveur n'a pas fourni de réponse.");
-      if (data.conversationId) {
-        setConversationId(data.conversationId);
-        localStorage.setItem("jarvis_conversation_id", data.conversationId);
-      }
+      if (!response.ok || !data.answer) throw new Error(data.message || "JARVIS couldn't answer that request.");
+      if (data.conversationId) { setConversationId(data.conversationId); localStorage.setItem("jarvis_conversation_id", data.conversationId); }
       setMessages(current => [...current, { role: "assistant", content: data.answer!, at: new Date().toISOString() }]);
       setHealth(current => current ? { ...current, selectedProvider: data.provider || current.selectedProvider } : current);
-      setStatus("idle");
+      if (speakReply && voiceEnabled) speak(data.answer);
+      else setStatus("idle");
     } catch (cause) {
-      const message = cause instanceof Error && cause.name === "AbortError"
-        ? "JARVIS a dépassé le délai de réponse de 45 secondes. Réessayez ou changez de fournisseur."
-        : cause instanceof Error ? cause.message : "Erreur inconnue.";
-      setError(message);
+      setError(cause instanceof Error && cause.name === "AbortError" ? "JARVIS took longer than 45 seconds to respond. Try again." : cause instanceof Error ? cause.message : "Unknown error.");
       setStatus("error");
-    } finally {
-      window.clearTimeout(requestTimeout);
-    }
+    } finally { window.clearTimeout(timeout); }
+  }
+
+  function speak(text: string) {
+    if (!("speechSynthesis" in window)) { setError("Speech playback isn't supported in this browser."); setStatus("idle"); return; }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-US";
+    utterance.rate = 1.02;
+    utterance.pitch = 0.92;
+    utterance.onstart = () => setStatus("speaking");
+    utterance.onend = () => setStatus("idle");
+    utterance.onerror = () => setStatus("idle");
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function toggleVoice() {
+    if (listening) { recognitionRef.current?.stop(); setListening(false); return; }
+    const SpeechRecognitionCtor = (window as RecognitionWindow).SpeechRecognition || (window as RecognitionWindow).webkitSpeechRecognition;
+    if (!SpeechRecognitionCtor) { setError("Live speech recognition isn't available in this browser. Try Chrome, or use the text box."); return; }
+    if (!accessToken) { setError("Connect your private JARVIS access token before starting a voice session."); return; }
+    setError("");
+    transcriptRef.current = "";
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = "en-US";
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = event => {
+      transcriptRef.current = Array.from(event.results).map(result => result[0]?.transcript || "").join(" ").trim();
+      setDraft(transcriptRef.current);
+    };
+    recognition.onerror = event => {
+      setListening(false);
+      setError(event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access in Chrome settings." : "Voice input stopped. Please try again.");
+    };
+    recognition.onend = () => {
+      setListening(false);
+      const transcript = transcriptRef.current;
+      if (transcript) void sendText(transcript, true);
+    };
+    recognitionRef.current = recognition;
+    setListening(true);
+    try { recognition.start(); } catch { setListening(false); setError("The microphone couldn't start. Try again."); }
+  }
+
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setStatus("idle");
   }
 
   async function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!taskDraft.trim() || !accessToken) return;
+    const description = [taskKind, taskSubject.trim() ? "Subject: " + taskSubject.trim() : "", taskDue ? "Due: " + new Date(taskDue).toISOString() : ""].filter(Boolean).join(" | ");
     const response = await fetch("/api/tasks", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
-      body: JSON.stringify({ title: taskDraft.trim() })
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
+      body: JSON.stringify({ title: taskDraft.trim(), description, ...(taskDue ? { dueAt: new Date(taskDue).toISOString() } : {}) })
     });
-    if (!response.ok) { setError("La tâche n'a pas pu être enregistrée."); return; }
+    if (!response.ok) { setError("I couldn't save that school item."); return; }
     const data = await response.json() as { task: Task };
     setTasks(current => [data.task, ...current]);
-    setTaskDraft("");
+    setTaskDraft(""); setTaskSubject(""); setTaskDue("");
   }
 
   async function toggleTask(task: Task) {
     if (!accessToken) return;
     const nextStatus = task.status === "done" ? "open" : "done";
     const response = await fetch("/api/tasks/" + task.id, {
-      method: "PATCH",
-      headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
+      method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
       body: JSON.stringify({ status: nextStatus })
     });
-    if (!response.ok) { setError("Le statut de la tâche n'a pas pu être modifié."); return; }
+    if (!response.ok) { setError("I couldn't update that item."); return; }
     setTasks(current => current.map(item => item.id === task.id ? { ...item, status: nextStatus } : item));
   }
 
@@ -168,11 +211,10 @@ export default function App() {
     event.preventDefault();
     if (!memoryDraft.trim() || !accessToken) return;
     const response = await fetch("/api/memory", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
-      body: JSON.stringify({ content: memoryDraft.trim(), category: "personnel", importance: 4 })
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
+      body: JSON.stringify({ content: memoryDraft.trim(), category: memoryCategory, importance: 4 })
     });
-    if (!response.ok) { setError("La mémoire n'a pas pu être enregistrée."); return; }
+    if (!response.ok) { setError("I couldn't save that memory."); return; }
     const data = await response.json() as { memory: Memory };
     setMemories(current => [data.memory, ...current]);
     setMemoryDraft("");
@@ -186,103 +228,139 @@ export default function App() {
   }
 
   function newConversation() {
-    setConversationId("");
-    localStorage.removeItem("jarvis_conversation_id");
-    setMessages([initialMessage]);
-    setError("");
+    setConversationId(""); localStorage.removeItem("jarvis_conversation_id");
+    setMessages([initialMessage]); setError("");
   }
 
-  const providers = [
-    health?.providers.groq ? "Groq" : null,
-    health?.providers.google ? "Google Gemini" : null
-  ].filter(Boolean);
+  function exportMemory() {
+    const payload = { product: "JARVIS", version: 1, exportedAt: new Date().toISOString(), messages, tasks, memories };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = "jarvis-memory-extract.json"; anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const providers = [health?.providers.groq ? "Groq" : null, health?.providers.google ? "Gemini" : null].filter(Boolean);
+  const openTasks = tasks.filter(task => task.status !== "done" && task.status !== "cancelled");
+  const dueSoon = openTasks.filter(task => task.dueAt && new Date(task.dueAt).getTime() < Date.now() + 7 * 86400000).length;
 
   return (
     <main className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="JARVIS accueil"><span className="brand-mark">J</span><span>JARVIS</span><small>PERSONAL INTELLIGENCE</small></a>
-        <div className="top-meta"><span className={health ? "live-dot" : "offline-dot"} />{health ? "SYSTÈME CONNECTÉ" : "API HORS LIGNE"}<span className="top-separator" />DESKTOP CONSOLE</div>
-      </header>
-      <div className="layout">
-        <section className="primary">
-          <section className="hero panel">
-            <div className="eyebrow">PERSONAL AI · PRIVATE WORKSPACE</div>
-            <div className="orb-stage" aria-label="Noyau lumineux JARVIS">
-              <div className="orb-halo" />
-              <div className="orbit orbit-one" />
-              <div className="orbit orbit-two" />
-              <div className="orbit orbit-three" />
-              <div className="orb-sphere"><div className="sphere-rays" /><div className="sphere-grid" /><div className="sphere-core" /><div className="sphere-glint" /></div>
+      <nav className="rail" aria-label="Main navigation">
+        <a className="rail-logo" href="#home" aria-label="JARVIS home"><span className="rail-orb">J</span></a>
+        <a className={activeSection === "home" ? "rail-link active" : "rail-link"} href="#home" title="Home" onClick={() => setActiveSection("home")}>⌂</a>
+        <a className={activeSection === "school" ? "rail-link active" : "rail-link"} href="#school" title="School" onClick={() => setActiveSection("school")}>▤</a>
+        <a className={activeSection === "memory" ? "rail-link active" : "rail-link"} href="#memory" title="Memory" onClick={() => setActiveSection("memory")}>◷</a>
+        <a className={activeSection === "skills" ? "rail-link active" : "rail-link"} href="#skills" title="Skills" onClick={() => setActiveSection("skills")}>✧</a>
+        <span className="rail-spacer" />
+        <a className="rail-link" href="#settings" title="Settings" onClick={() => setActiveSection("settings")}>⚙</a>
+      </nav>
+
+      <div className="workspace" id="home">
+        <header className="topbar">
+          <a className="brand" href="#home"><span className="brand-mark">J</span><span>JARVIS</span><small>PERSONAL AI</small></a>
+          <div className="top-meta"><span className={health ? "live-dot" : "offline-dot"} />{health ? "ONLINE" : "CONNECTING"}<span className="top-separator" />{providers.length ? providers.join(" + ") : "WAITING FOR PROVIDER"}</div>
+        </header>
+
+        <section className="hero" aria-label="JARVIS assistant">
+          <div className="hero-topline"><span className="brand-pill">✦ JARVIS INTELLIGENCE</span><span className="system-pill"><i className={health ? "live-dot" : "offline-dot"} />{health ? "SYSTEM READY" : "CONNECTING"}</span></div>
+          <div className={"orb-stage " + (status === "thinking" || listening || status === "speaking" ? "orb-active" : "")} aria-label="Animated JARVIS energy sphere">
+            <div className="orb-aura" />
+            <div className="orb-orbit orbit-a" /><div className="orb-orbit orbit-b" />
+            <div className="orb-sphere">
+              <div className="orb-nebula" /><div className="orb-rays" />
+              <div className="orb-ribbon ribbon-a" /><div className="orb-ribbon ribbon-b" /><div className="orb-ribbon ribbon-c" />
+              <div className="orb-core" /><div className="orb-highlight" />
+              <span className="orb-particle particle-a" /><span className="orb-particle particle-b" /><span className="orb-particle particle-c" />
             </div>
-            <h1>À votre service.</h1>
-            <p className="hero-copy">Un assistant personnel. Une mémoire maîtrisée. Des actions contrôlées.</p>
-            <div className="presence"><span className={status === "thinking" ? "pulse-dot" : "live-dot"} />{status === "thinking" ? "J'ANALYSE VOTRE DEMANDE" : status === "error" ? "ACTION INTERROMPUE" : "EN ATTENTE"}</div>
-          </section>
-          <section className="panel chat-panel">
-            <div className="panel-heading">
-              <div><span className="section-kicker">ESPACE DE TRAVAIL</span><h2>Conversation</h2></div>
-              <div className="chat-actions">
-                <span className="provider-state">{providers.length ? providers.join(" · ") : "AUCUN MODÈLE CONFIGURÉ"}</span>
-                <input className="access-input" type="password" autoComplete="off" aria-label="Clé d’accès privée JARVIS" placeholder="Clé d’accès privée" value={tokenDraft} onChange={event => setTokenDraft(event.target.value)} />
-                <button className="access-button" type="button" onClick={saveAccess}>{accessToken ? "Reconnecter" : "Connecter"}</button>
-                <button className="access-button" type="button" onClick={newConversation}>Nouvelle</button>
+          </div>
+          <h1>{listening ? "I'm listening." : status === "thinking" ? "One moment." : status === "speaking" ? "I'm speaking." : "Welcome back."}</h1>
+          <p className="hero-copy">{listening ? "Speak naturally. I'll take it from here." : "What can I help you with today?"}</p>
+          <div className="presence"><span className={status === "thinking" || listening || status === "speaking" ? "pulse-dot" : "live-dot"} />{listening ? "VOICE SESSION ACTIVE" : status === "thinking" ? "THINKING" : status === "speaking" ? "VOICE RESPONSE" : "READY WHEN YOU ARE"}</div>
+        </section>
+
+        <section className="composer-panel" aria-label="Talk to JARVIS">
+          <form className="composer" onSubmit={event => { event.preventDefault(); void sendText(draft, false); }}>
+            <input value={draft} onChange={event => setDraft(event.target.value)} placeholder="Ask JARVIS anything…" aria-label="Message JARVIS" maxLength={8000} />
+            <div className="composer-actions">
+              <button className={listening ? "icon-button recording" : "icon-button"} type="button" onClick={toggleVoice} aria-label={listening ? "Stop voice input" : "Talk to JARVIS"} title={listening ? "Stop listening" : "Talk to JARVIS"}>{listening ? "■" : "🎙"}</button>
+              {status === "speaking" && <button className="icon-button" type="button" onClick={stopSpeaking} aria-label="Stop speaking" title="Stop speaking">Ⅱ</button>}
+              <button className="send-button" type="submit" disabled={!draft.trim() || status === "thinking"} aria-label="Send message">➤</button>
+            </div>
+          </form>
+          <div className="composer-foot"><span>{listening ? "Listening in English (US) · tap the microphone to stop" : "Voice-first · English only · your private workspace"}</span><button type="button" className="text-button" onClick={() => setVoiceEnabled(value => !value)}>{voiceEnabled ? "Voice replies on" : "Voice replies off"}</button></div>
+        </section>
+
+        {error && <div className="error-banner" role="alert">{error}</div>}
+
+        <section className="suggestions" id="skills">
+          <button type="button" onClick={() => void sendText("Help me organize my homework, exams, and school week.")}>▤ School planner</button>
+          <button type="button" onClick={() => void sendText("What homework and exams do I have coming up? Use my saved school data.")}>◷ Upcoming work</button>
+          <button type="button" onClick={() => void sendText("Research this topic and show me the key facts and sources.")}>⌕ Research</button>
+          <button type="button" onClick={() => void sendText("Help me break this goal into a practical step-by-step plan.")}>✧ Plan a goal</button>
+          <button type="button" onClick={() => void sendText("Explain this to me like a tutor, then quiz me.")}>▣ Study coach</button>
+        </section>
+
+        <section className="conversation-panel" aria-label="Conversation history">
+          <div className="section-heading"><div><span className="section-kicker">LIVE SESSION</span><h2>Conversation</h2></div><button type="button" className="text-button" onClick={newConversation}>New chat</button></div>
+          <div className="chat-log" ref={logRef} aria-live="polite">
+            {messages.slice(-12).map((message, index) => <article className={"message " + message.role} key={message.at + index}><span className="message-role">{message.role === "assistant" ? "JARVIS" : "YOU"}</span><p>{message.content}</p><time>{new Date(message.at).toLocaleTimeString("en-CA", { hour: "2-digit", minute: "2-digit" })}</time></article>)}
+            {status === "thinking" && <div className="typing"><i /><i /><i /><span>JARVIS is thinking…</span></div>}
+          </div>
+        </section>
+
+        <section className="dashboard-grid">
+          <section className="info-card" id="school">
+            <div className="section-heading"><div><span className="section-kicker">YOUR SCHOOL LIFE</span><h2>Homework & exams</h2></div><span className="stat-number">{openTasks.length}</span></div>
+            <p className="card-subtitle">{dueSoon} item(s) due within 7 days · {tasks.filter(task => task.status === "done").length} completed</p>
+            <form className="school-form" onSubmit={addTask}>
+              <input value={taskDraft} onChange={event => setTaskDraft(event.target.value)} placeholder="e.g. Biology chapter 4 revision" aria-label="School task title" maxLength={200} />
+              <div className="school-fields">
+                <select value={taskKind} onChange={event => setTaskKind(event.target.value)} aria-label="School item type"><option>Homework</option><option>Exam</option><option>Quiz</option><option>Project</option><option>Study session</option></select>
+                <input value={taskSubject} onChange={event => setTaskSubject(event.target.value)} placeholder="Subject / class" aria-label="Subject or class" maxLength={80} />
+                <input type="datetime-local" value={taskDue} onChange={event => setTaskDue(event.target.value)} aria-label="Due date" />
+                <button type="submit" disabled={!taskDraft.trim() || !accessToken}>Add</button>
               </div>
-            </div>
-            <div className="chat-log" ref={logRef} aria-live="polite">
-              {messages.map((message, index) => <article className={"message " + message.role} key={index}><span className="message-role">{message.role === "assistant" ? "JARVIS" : "VOUS"}</span><p>{message.content}</p><time>{new Date(message.at).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })}</time></article>)}
-              {status === "thinking" && <div className="typing"><i /><i /><i /><span>JARVIS réfléchit…</span></div>}
-            </div>
-            {error && <div className="error-banner" role="alert">{error}</div>}
-            <form className="composer" onSubmit={send}>
-              <input value={draft} onChange={event => setDraft(event.target.value)} placeholder="Écrivez à JARVIS…" aria-label="Message à JARVIS" maxLength={8000} />
-              <button type="submit" disabled={!draft.trim() || status === "thinking"}>{status === "thinking" ? "…" : "Envoyer"} <span>↗</span></button>
             </form>
-            <p className="privacy-note">Conversations et mémoire sont conservées dans PostgreSQL. Les clés IA restent exclusivement côté serveur.</p>
+            <div className="task-list">
+              {openTasks.slice(0, 8).map(task => <button className="task-row" key={task.id} onClick={() => void toggleTask(task)}><span className="task-check" /><span className="task-main"><strong>{task.title}</strong><small>{task.description || "School task"}{task.dueAt ? " · " + new Date(task.dueAt).toLocaleDateString("en-CA") : ""}</small></span><span className="task-arrow">✓</span></button>)}
+              {!openTasks.length && <p className="empty-note">Add your classes, homework, exams, and due dates here. JARVIS will use them when you ask about your school week.</p>}
+            </div>
+          </section>
+
+          <section className="info-card" id="memory">
+            <div className="section-heading"><div><span className="section-kicker">LONG-TERM CONTEXT</span><h2>Memory</h2></div><button type="button" className="text-button" onClick={exportMemory}>Export ↧</button></div>
+            <p className="card-subtitle">Saved to your private PostgreSQL workspace, with a local backup in this browser.</p>
+            <form className="memory-form" onSubmit={addMemory}>
+              <select value={memoryCategory} onChange={event => setMemoryCategory(event.target.value)} aria-label="Memory category"><option value="school">School / classes</option><option value="personal">Personal preference</option><option value="project">Project</option><option value="general">General</option></select>
+              <input value={memoryDraft} onChange={event => setMemoryDraft(event.target.value)} placeholder="e.g. My classes are Math, English, and Biology" aria-label="Memory to save" maxLength={4000} />
+              <button type="submit" disabled={!memoryDraft.trim() || !accessToken}>Save</button>
+            </form>
+            <div className="memory-list">{memories.slice(0, 4).map(memory => <div className="memory-item" key={memory.id}><span>{memory.category}</span><p>{memory.content}</p></div>)}{!memories.length && <p className="empty-note">Tell JARVIS what classes you take, how you like to study, and what it should remember.</p>}</div>
+            <p className="privacy-note">Important: clearing browser cookies/site data can sign you out and erase the local backup. Your PostgreSQL memories remain on the server. Download an extract regularly so you have your own copy.</p>
           </section>
         </section>
-        <aside className="sidebar">
-          <section className="panel side-panel">
-            <div className="panel-heading"><div><span className="section-kicker">MONITORING</span><h2>État du système</h2></div></div>
-            <StatusRow label="Interface" value="Opérationnelle" ok />
-            <StatusRow label="API" value={health ? "En ligne" : "Hors ligne"} ok={Boolean(health)} />
-            <StatusRow label="PostgreSQL" value={health?.databaseConfigured ? "Connecté" : "À configurer"} ok={Boolean(health?.databaseConfigured)} />
-            <StatusRow label="Groq" value={health?.providers.groq ? "Configuré" : "À configurer"} ok={Boolean(health?.providers.groq)} />
-            <StatusRow label="Google Gemini" value={health?.providers.google ? "Configuré" : "À configurer"} ok={Boolean(health?.providers.google)} />
-            <StatusRow label="Modèle actif" value={health?.selectedProvider || "Aucun"} ok={Boolean(health?.selectedProvider)} />
-          </section>
-          <section className="panel side-panel">
-            <div className="panel-heading"><div><span className="section-kicker">PLANIFICATION</span><h2>Mes tâches</h2></div></div>
-            <form className="mini-form" onSubmit={addTask}><input value={taskDraft} onChange={event => setTaskDraft(event.target.value)} placeholder="Nouvelle tâche…" aria-label="Nouvelle tâche" maxLength={200} /><button type="submit" disabled={!taskDraft.trim() || !accessToken}>+</button></form>
-            <div className="compact-list">
-              {tasks.slice(0, 6).map(task => <button className={"task-row " + (task.status === "done" ? "task-done" : "")} key={task.id} onClick={() => void toggleTask(task)}><span className="task-check">{task.status === "done" ? "✓" : ""}</span><span>{task.title}</span></button>)}
-              {!tasks.length && <p className="empty-note">Les tâches enregistrées apparaîtront ici.</p>}
-            </div>
-          </section>
-          <section className="panel side-panel">
-            <div className="panel-heading"><div><span className="section-kicker">MÉMOIRE LONG TERME</span><h2>Souvenirs utiles</h2></div></div>
-            <form className="mini-form" onSubmit={addMemory}><input value={memoryDraft} onChange={event => setMemoryDraft(event.target.value)} placeholder="À retenir…" aria-label="Nouvelle mémoire" maxLength={4000} /><button type="submit" disabled={!memoryDraft.trim() || !accessToken}>+</button></form>
-            <div className="compact-list">
-              {memories.slice(0, 5).map(memory => <div className="memory-item" key={memory.id}><span>{memory.category}</span><p>{memory.content}</p></div>)}
-              {!memories.length && <p className="empty-note">La mémoire se construit avec les informations que vous enregistrez.</p>}
-            </div>
-          </section>
-          <section className="panel side-panel">
-            <div className="panel-heading"><div><span className="section-kicker">ORCHESTRATION</span><h2>Agents</h2></div></div>
-            <AgentRow name="JARVIS Core" detail="Coordination & sécurité" state="Actif" />
-            <AgentRow name="Research" detail="Recherche & synthèse" state="Disponible" />
-            <AgentRow name="Coder" detail="Développement & tests" state="Disponible" />
-            <AgentRow name="Planner" detail="Tâches & routines" state="Disponible" />
-          </section>
-        </aside>
+
+        <section className="system-strip" id="settings">
+          <div className="section-heading"><div><span className="section-kicker">SYSTEM STATUS</span><h2>Your JARVIS</h2></div><span className={health ? "status-ready" : "status-wait"}>{health ? "LIVE" : "CONNECTING"}</span></div>
+          <div className="system-stats">
+            <div><span>API</span><strong>{health ? "Online" : "Offline"}</strong></div>
+            <div><span>GROQ</span><strong>{health?.providers.groq ? "Ready" : "Missing key"}</strong></div>
+            <div><span>GEMINI</span><strong>{health?.providers.google ? "Ready" : "Missing key"}</strong></div>
+            <div><span>DATABASE</span><strong>{health?.databaseConfigured ? "Connected" : "Not connected"}</strong></div>
+            <div><span>MEMORIES</span><strong>{memories.length}</strong></div>
+            <div><span>OPEN ITEMS</span><strong>{openTasks.length}</strong></div>
+          </div>
+          <div className="access-row">
+            <input type="password" autoComplete="off" aria-label="Private JARVIS access token" placeholder="Private access token" value={tokenDraft} onChange={event => setTokenDraft(event.target.value)} />
+            <button type="button" onClick={saveAccess}>{accessToken ? "Reconnect" : "Connect"}</button>
+            <button type="button" className="text-button" onClick={exportMemory}>Download memory extract</button>
+          </div>
+        </section>
+
+        <footer>JARVIS · PRIVATE BY DESIGN · ENGLISH EDITION</footer>
       </div>
-      <footer>JARVIS · PRIVATE BY DESIGN · {new Date().getFullYear()}</footer>
     </main>
   );
-}
-
-function StatusRow({ label, value, ok }: { label: string; value: string; ok: boolean }) {
-  return <div className="status-row"><span>{label}</span><strong className={ok ? "status-ok" : "status-muted"}>{value}</strong></div>;
-}
-function AgentRow({ name, detail, state }: { name: string; detail: string; state: string }) {
-  return <div className="agent-row"><span className="agent-icon">{name[0]}</span><div><strong>{name}</strong><small>{detail}</small></div><em>{state}</em></div>;
 }
