@@ -18,11 +18,11 @@
 - Browser speech recognition and synthesis are free browser capabilities; support depends on the browser and microphone permission.
 
 ## Validation
-- GitHub Actions on commit `28274266ee98e29d263bf77dd55a4b00ca679428`: install, strict TypeScript typecheck, production build, and tests all succeeded.
-- Commit `776557b` failed typecheck because of SpeechSynthesis feature-detection narrowing; fixed in `2827426`, whose CI passed.
-- The previous assistant test confirmed a live text request returned the expected English response. This latest UI revision has not been visually/manual tested against the live Worker.
+- Latest application-code head: `7511c94a26176b8fb1d3ee06fe7b579e93c7996f`. GitHub Actions push run #256 and PR run #257 both passed strict TypeScript typecheck, production build, and all tests.
+- CI includes explicit en-US voice-selection tests, signed-session expiry/tamper tests, full PostgreSQL export coverage, Gemini no-source labelling, and a Gemini HTTP 429 → Groq fallback test.
+- Source-level review confirms the orb contents are clipped inside the sphere and the HTML document language is English. No real Chrome microphone/audible-speech test or live Worker check was completed.
 - Browser.lol session requested by owner: `brl-v-v7-h0gxsydd81ls49zufzdb7mid31e9krl32hl69jxghit5r6iwtrdg4`. `browser_session_list` without a filter reports it active, but calls to `browser_session_list(session_id)`, `browser_snapshot(session_id)`, and `browser_tabs(session_id)` return `session_not_found`. Do not create or close another session. Live viewer link: https://browser.lol/en/viewer?id=brl-v-v7-h0gxsydd81ls49zufzdb7mid31e9krl32hl69jxghit5r6iwtrdg4
-- Claude has not performed a review of this UI revision. The prior Claude review covered the earlier architecture only. Do not claim a new Claude review until the actual review is received.
+- Claude's Free quota reset and the requested independent review are unconfirmed. Do not claim a new Claude review until it is actually received.
 
 ## Runtime and cost policy
 - Existing encrypted Cloudflare secrets are used for provider keys and owner access. Never fetch, print, or commit secret values.
@@ -32,14 +32,15 @@
 - API keys belong in Cloudflare encrypted Worker secrets, not in the browser settings, localStorage, cookies, chat, or Git.
 
 ## Latest independent validation (2026-11-29)
-- Latest validated code head: `aa134df4a90116fed2fb97fcdc4637c19e33f021` (subsequent documentation-only updates do not change application code).
-- Enforced English-only model instructions in the Cloudflare Worker; the React voice input and speech output remain `en-US`.
-- Replaced the raw owner-token cookie with a signed HMAC session cookie. The Worker validates its 30-day expiry server-side; logout clears it, and rotating `JARVIS_ACCESS_TOKEN` invalidates existing sessions.
-- Added authenticated `GET /api/export` so the JSON extract includes all PostgreSQL conversations, messages, tasks, and memory records instead of only the client-side 30-message/100-task/30-memory views.
-- Research responses with no verifiable Google Search source links are now explicitly labelled not web-grounded. Groq remains the configured default; a Gemini Search quota/error fallback is labelled, and no Google billing was enabled.
-- GitHub Actions passed on the validated code head: push run #234 and PR run #235; strict typecheck, production build, and tests all succeeded. The preceding application-code head also passed runs #230/#231.
+- Latest validated application-code head: `7511c94a26176b8fb1d3ee06fe7b579e93c7996f`.
+- The React greeting is English; speech recognition and synthesis share a strict `en-US` locale. Synthesis only selects an `en-US` voice and otherwise lets the browser use the requested locale.
+- The Cloudflare Worker system prompt is English-only. Provider error response bodies are no longer written to Worker logs.
+- Owner login now issues a signed HMAC session cookie, not the raw access token. The Worker validates the 30-day expiry; logout clears the cookie, and rotating `JARVIS_ACCESS_TOKEN` invalidates existing sessions.
+- Authenticated `GET /api/export` exports every PostgreSQL conversation, message, task, and memory record, not just the UI's limited views.
+- Gemini research answers without verifiable Google Search sources are labelled not web-grounded. HTTP 429 Search failure falls back to Groq with the status and ungrounded warning. Groq remains the configured default; no Google billing was enabled.
+- GitHub Actions passed on the validated code head: push run #256 and PR run #257; strict typecheck, production build, and all tests succeeded.
 - PR #5 remains open and draft, based on `jarvis/blue-interface`; it has not been merged. `main` was not changed.
-- Claude's Free quota reset and the requested independent review remain unconfirmed: the existing Browser.lol session appears in the session list, but page/tab calls for that exact ID return `session_not_found`. No replacement session was created or closed.
+- Claude's Free quota reset and the requested independent review remain unconfirmed. The existing Browser.lol session appears in the session list, but page/tab calls for that exact ID return `session_not_found`. No replacement session was created or closed.
 - Cloudflare production deployment and live UI behavior remain unverified. The checked-in workflow runs typecheck/build/tests only; it does not deploy. The live Worker URL was inaccessible to the available browser/web access during this run.
 - Microphone permission and audible speech still require a real Chrome manual test; the remote browser cannot provide a reliable microphone test.
 
