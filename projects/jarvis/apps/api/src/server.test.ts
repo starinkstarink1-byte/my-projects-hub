@@ -43,20 +43,24 @@ describe("JARVIS API", () => {
     await app.close();
   });
 
-  it("falls back to Google Gemini when Groq is temporarily unavailable", async () => {
+  it("falls back to native Google Gemini when Groq is temporarily unavailable", async () => {
     const seen: string[] = [];
+    let googleAuth = "";
     const app = buildServer({
       env: { GROQ_API_KEY: "groq-secret", GOOGLE_GEMINI_API_KEY: "google-secret", JARVIS_DEFAULT_PROVIDER: "groq" },
-      fetcher: async (url) => {
+      fetcher: async (url, init) => {
         seen.push(String(url));
         if (String(url).includes("groq")) return new Response("busy", { status: 429 });
-        return new Response(JSON.stringify({ model: "gemini-test", choices: [{ message: { content: "Réponse Gemini." } }] }), { status: 200 });
+        googleAuth = new Headers(init?.headers).get("x-goog-api-key") || "";
+        return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Réponse Gemini." }] } }] }), { status: 200 });
       }
     });
     const response = await app.inject({ method: "POST", url: "/api/chat", payload: { messages: [{ role: "user", content: "Test" }] } });
     expect(response.statusCode).toBe(200);
     expect(response.json().provider).toBe("google");
     expect(seen).toHaveLength(2);
+    expect(seen[1]).toContain(":generateContent");
+    expect(googleAuth).toBe("google-secret");
     await app.close();
   });
 });
