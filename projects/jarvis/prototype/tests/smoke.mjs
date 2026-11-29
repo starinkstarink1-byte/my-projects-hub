@@ -3,9 +3,12 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
-assert.equal(scripts.length, 1, "Expected exactly one inline application script");
-new Script(scripts[0][1], { filename: "jarvis-inline.js" });
+const start = html.indexOf("<script>");
+const end = html.indexOf("</script>", start + 8);
+assert.notEqual(start, -1, "Expected an inline application script");
+assert.notEqual(end, -1, "Expected the inline application script to close");
+assert.equal(html.indexOf("<script>", start + 1), -1, "Expected exactly one inline application script");
+new Script(html.slice(start + 8, end), { filename: "jarvis-inline.js" });
 
 for (const id of [
   "voiceBtn", "demoBtn", "stopBtn", "chatForm", "chatlog",
