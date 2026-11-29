@@ -1,0 +1,25 @@
+name: JARVIS runtime checks
+
+on:
+  push:
+    branches: ["jarvis/m1-cloud-runtime"]
+    paths:
+      - "projects/jarvis/**"
+      - ".github/workflows/jarvis-runtime-check.yml"
+  pull_request:
+    paths:
+      - "projects/jarvis/**"
+      - ".github/workflows/jarvis-runtime-check.yml"
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test server API
+        run: node --test projects/jarvis/runtime/tests/server.test.mjs
+      - name: Check browser prototype
+        run: node projects/jarvis/prototype/tests/smoke.mjs
