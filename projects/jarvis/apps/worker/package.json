@@ -1,0 +1,14 @@
+{
+  "name": "@jarvis/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/worker.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/worker.js"
+  },
+  "dependencies": { "@jarvis/config": "workspace:*" },
+  "devDependencies": { "@types/node": "^22.19.1", "typescript": "workspace:*", "tsx": "workspace:*" }
+}
