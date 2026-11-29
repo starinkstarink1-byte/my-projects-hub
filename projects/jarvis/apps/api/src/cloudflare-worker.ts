@@ -53,7 +53,7 @@ function isUuid(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
-async function generate(messages: Message[], env: Env, fetcher: typeof fetch, memoryContext = "") {
+export async function generate(messages: Message[], env: Env, fetcher: typeof fetch = fetch, memoryContext = "") {
   const providers = candidates(env);
   if (!providers.length) throw Object.assign(new Error("Aucun fournisseur IA n'est configuré côté serveur."), { statusCode: 503 });
   let lastStatus = 503;
