@@ -1,7 +1,7 @@
 # JARVIS — Handoff
 
 ## Current milestone
-M1 — Runnable application and first Cloudflare deployment (in progress).
+M1 — Cloudflare application deployed; voice-first UI and school-aware assistant improvements in progress.
 
 ## Repository state
 - Repository: `starinkstarink1-byte/my-projects-hub`
@@ -47,12 +47,22 @@ M1 — Runnable application and first Cloudflare deployment (in progress).
 - No PostgreSQL database or persistent memory is provisioned yet. No public email, phone, purchase, deletion, or other external-action tools are enabled.
 - The JARVIS access token is separate from provider keys; the React app stores it only in the current tab's sessionStorage when entered.
 
+## Latest implementation update (2026-11-28)
+- Replaced the dense French dashboard with a simpler English, voice-first workspace inspired by the supplied orb reference: dark navy, centered liquid-energy sphere, contained moving light ribbons, a large composer, mic/send controls, quick skill prompts, and compact school/memory cards.
+- Added English-US browser speech recognition and speech synthesis. Voice recognition starts only after an explicit mic click; unsupported browsers keep text chat available.
+- Added homework/exam/quiz/project task capture with subject and due date using the existing task API.
+- Added School/Class memory category, automatic local browser backup, and downloadable JSON memory extract.
+- Changed the model system instruction to English-only and supplied saved school memories plus open dated tasks as context. The model is explicitly forbidden from inventing a timetable or due dates.
+- CI typecheck and production build passed on commit ff18f407; later API prompt/context test is being checked on the latest head.
+- The live Cloudflare settings show encrypted DATABASE_URL, GROQ_API_KEY, GOOGLE_GEMINI_API_KEY, and JARVIS_ACCESS_TOKEN entries. Secret values are not read or displayed.
+- Clearing browser site data can remove the local backup and sign-in token; server-side PostgreSQL memories are not erased by that action. The app now explains this and offers a JSON extract.
+
 ## Validation / next actions
 - Fix and re-run the strict TypeScript CI failure before deploying; the initial failure was the optional provider-key type in `apps/api/src/providers.ts`.
 - Verify the latest CI run for the exact head commit, including API tests and React build.
 - Complete Cloudflare deployment and verify the live Worker health endpoint and protected chat.
 - Add PostgreSQL + Drizz­le schema/migrations and persistent conversation/task/memory storage.
-- Ask Claude for an independent code/security review after its credits reset; do not claim that review has happened yet.
+- Ask Claude for an independent code/security review after its quota resets; current Claude tab shows a Free plan reset at 01:10 on 2026-11-29. Do not claim a new review until it actually completes.
 - Keep all pull requests in draft; do not merge automatically.
 
 - CI workflow is configured; verify the run on the current branch before calling the tests green.
