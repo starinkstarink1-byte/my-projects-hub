@@ -34,7 +34,9 @@ Milestones are sequential. Do not start the next milestone until the current one
 
 ## M3 — Assistant read-only chat
 - Claude and OpenAI adapters behind one interface.
-- Provider routing configuration and usage accounting.
+- [x] Provider routing configuration with Groq primary and Gemini fallback.
+- [x] Gemini Google Search grounding for research-intent prompts, with source links and explicit ungrounded-fallback notice.
+- [ ] Usage accounting and budget ceilings.
 - Streaming assistant responses; clear provider/model metadata.
 - Context builder with bounded history and inspectable memory candidates.
 - No privileged tools yet.
