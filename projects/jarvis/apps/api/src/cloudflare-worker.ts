@@ -169,8 +169,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
         timeoutPromise
       ]);
       if (!response.ok) {
-        const providerError = (await response.text().catch(() => "")).slice(0, 300);
-        console.warn("JARVIS provider request failed", provider.provider, response.status, providerError);
+        console.warn("JARVIS provider request failed", provider.provider, response.status);
         if (researchIntent && provider.provider === "google") searchFailureStatus = response.status;
         lastStatus = response.status;
         continue;
