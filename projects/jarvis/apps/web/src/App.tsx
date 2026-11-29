@@ -294,13 +294,24 @@ export default function App() {
     setMessages([initialMessage]); setError("");
   }
 
-  function exportMemory() {
-    const payload = { product: "JARVIS", version: 1, exportedAt: new Date().toISOString(), messages, tasks, memories };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = "jarvis-memory-extract.json"; anchor.click();
-    URL.revokeObjectURL(url);
+  async function exportMemory() {
+    if (!accessToken) { setError("Connect your private workspace before exporting memory."); return; }
+    try {
+      const response = await fetch("/api/export", {
+        headers: { authorization: "Bearer " + accessToken },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("The server could not prepare your complete memory extract.");
+      const payload = await response.json();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url; anchor.download = "jarvis-memory-extract.json"; anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setError("");
+    } catch {
+      setError("I couldn't download the complete server memory. Please try again.");
+    }
   }
 
   const providers = [health?.providers.groq ? "Groq" : null, health?.providers.google ? "Gemini" : null].filter(Boolean);
