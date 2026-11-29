@@ -1,5 +1,10 @@
+import { and, desc, eq, sql } from "drizzle-orm";
+import { createDatabase } from "./db/client.js";
+import { approvals, agentRuns, conversations, memoryItems, messages as messageRows, tasks } from "./db/schema.js";
+
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
+  DATABASE_URL?: string;
   GROQ_API_KEY?: string;
   GROQ_MODEL?: string;
   GOOGLE_GEMINI_API_KEY?: string;
@@ -28,6 +33,89 @@ function candidates(env: Env) {
   return googleFirst ? [...google, ...groq] : [...groq, ...google];
 }
 
+function authorized(request: Request, env: Env) {
+  return Boolean(env.JARVIS_ACCESS_TOKEN) && request.headers.get("authorization") === "Bearer " + env.JARVIS_ACCESS_TOKEN;
+}
+
+function parseMessages(value: unknown): Message[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 20) return null;
+  const result: Message[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") return null;
+    const message = item as Record<string, unknown>;
+    if ((message.role !== "user" && message.role !== "assistant") || typeof message.content !== "string" || !message.content.trim() || message.content.length > 8000) return null;
+    result.push({ role: message.role, content: message.content });
+  }
+  return result;
+}
+
+function isUuid(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+async function generate(messages: Message[], env: Env, fetcher: typeof fetch) {
+  const providers = candidates(env);
+  if (!providers.length) throw Object.assign(new Error("Aucun fournisseur IA n'est configuré côté serveur."), { statusCode: 503 });
+  let lastStatus = 503;
+  for (const provider of providers) {
+    const controller = new AbortController();
+    let rejectTimeout: (reason?: unknown) => void = () => {};
+    const timeoutPromise = new Promise<never>((_, reject) => { rejectTimeout = reject; });
+    const timeout = setTimeout(() => {
+      controller.abort();
+      rejectTimeout(Object.assign(new Error("Provider request timed out"), { name: "AbortError" }));
+    }, 30_000);
+    try {
+      const systemInstruction = "Tu es JARVIS, un assistant personnel francophone, clair et honnête. Tu ne prétends jamais avoir exécuté une action externe sans confirmation d'un outil. Tu demandes une approbation explicite avant toute action sensible, irréversible, coûteuse ou externe.";
+      const isGoogle = provider.provider === "google";
+      const endpoint = isGoogle
+        ? "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(provider.model) + ":generateContent"
+        : "https://api.groq.com/openai/v1/chat/completions";
+      const headers: Record<string, string> = { "content-type": "application/json" };
+      let requestBody: string;
+      if (isGoogle) {
+        headers["x-goog-api-key"] = provider.key;
+        requestBody = JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: messages.map(message => ({
+            role: message.role === "assistant" ? "model" : "user",
+            parts: [{ text: message.content }]
+          })),
+          generationConfig: { temperature: 0.4, maxOutputTokens: 2048 }
+        });
+      } else {
+        headers.authorization = "Bearer " + provider.key;
+        requestBody = JSON.stringify({
+          model: provider.model,
+          messages: [{ role: "system", content: systemInstruction }, ...messages],
+          temperature: 0.4,
+          max_completion_tokens: 2048
+        });
+      }
+      const response = await Promise.race([
+        fetcher(endpoint, { method: "POST", headers, body: requestBody, signal: controller.signal }),
+        timeoutPromise
+      ]);
+      if (!response.ok) { lastStatus = response.status; continue; }
+      const data = await response.json() as {
+        model?: string;
+        choices?: Array<{ message?: { content?: unknown } }>;
+        candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
+      };
+      const answer = isGoogle
+        ? data.candidates?.[0]?.content?.parts?.map(part => typeof part.text === "string" ? part.text : "").join("")
+        : data.choices?.[0]?.message?.content;
+      if (typeof answer !== "string" || !answer.trim()) throw new Error("Le fournisseur a renvoyé une réponse vide ou non textuelle.");
+      return { answer: answer.trim(), provider: provider.provider, model: data.model || provider.model };
+    } catch (error) {
+      lastStatus = error instanceof Error && error.name === "AbortError" ? 504 : 502;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  throw Object.assign(new Error("Les fournisseurs IA configurés sont indisponibles (dernier statut HTTP " + lastStatus + ")."), { statusCode: lastStatus === 504 ? 504 : 502 });
+}
+
 export async function handleJarvisRequest(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
   const url = new URL(request.url);
   if (request.method === "GET" && url.pathname === "/api/health") {
@@ -35,95 +123,159 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
     return json({
       status: "ok",
       service: "jarvis-edge",
+      databaseConfigured: Boolean(env.DATABASE_URL),
       providers: { groq: Boolean(env.GROQ_API_KEY), google: Boolean(env.GOOGLE_GEMINI_API_KEY) },
       selectedProvider: options[0]?.provider || null
     });
   }
 
-  if (request.method === "POST" && url.pathname === "/api/chat") {
+  if (url.pathname.startsWith("/api/") && url.pathname !== "/api/health") {
     if (!env.JARVIS_ACCESS_TOKEN) return json({ error: "access_not_configured", message: "L'accès privé JARVIS n'est pas encore configuré." }, 503);
-    if (request.headers.get("authorization") !== "Bearer " + env.JARVIS_ACCESS_TOKEN) {
-      return json({ error: "unauthorized", message: "Ajoutez votre clé d'accès JARVIS pour continuer." }, 401);
-    }
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > 32_000) return json({ error: "payload_too_large" }, 413);
-    let body: { messages?: unknown };
-    try { body = JSON.parse(raw) as { messages?: unknown }; }
-    catch { return json({ error: "invalid_json" }, 400); }
-    if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 20) {
-      return json({ error: "invalid_messages", message: "Fournissez entre 1 et 20 messages." }, 400);
-    }
-    const messages: Message[] = [];
-    for (const item of body.messages) {
-      if (!item || typeof item !== "object") return json({ error: "invalid_message" }, 400);
-      const message = item as Record<string, unknown>;
-      if ((message.role !== "user" && message.role !== "assistant") || typeof message.content !== "string" || !message.content.trim() || message.content.length > 8000) {
-        return json({ error: "invalid_message" }, 400);
-      }
-      messages.push({ role: message.role, content: message.content });
-    }
+    if (!authorized(request, env)) return json({ error: "unauthorized", message: "Ajoutez votre clé d'accès JARVIS pour continuer." }, 401);
+    if (!env.DATABASE_URL) return json({ error: "database_not_configured", message: "La mémoire PostgreSQL n'est pas configurée." }, 503);
 
-    const providers = candidates(env);
-    if (!providers.length) return json({ error: "provider_not_configured", message: "Aucun fournisseur IA n'est configuré côté serveur." }, 503);
-    let lastStatus = 503;
-    for (const provider of providers) {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 30_000);
-      try {
-        const systemInstruction = "Tu es JARVIS, un assistant personnel francophone, clair et honnête. Tu ne prétends jamais avoir exécuté une action externe sans confirmation d'un outil. Tu demandes une approbation explicite avant toute action sensible, irréversible, coûteuse ou externe.";
-        const isGoogle = provider.provider === "google";
-        const endpoint = isGoogle
-          ? "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(provider.model) + ":generateContent"
-          : "https://api.groq.com/openai/v1/chat/completions";
-        const headers: Record<string, string> = { "content-type": "application/json" };
-        let requestBody: string;
-        if (isGoogle) {
-          headers["x-goog-api-key"] = provider.key;
-          requestBody = JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: messages.map(message => ({
-              role: message.role === "assistant" ? "model" : "user",
-              parts: [{ text: message.content }]
-            })),
-            generationConfig: { temperature: 0.4, maxOutputTokens: 2048 }
-          });
-        } else {
-          headers.authorization = "Bearer " + provider.key;
-          requestBody = JSON.stringify({
-            model: provider.model,
-            messages: [{ role: "system", content: systemInstruction }, ...messages],
-            temperature: 0.4,
-            max_completion_tokens: 2048
-          });
-        }
-        const timeoutPromise = new Promise<never>((_, reject) => {
-          setTimeout(() => {
-            controller.abort();
-            reject(Object.assign(new Error("Provider request timed out"), { name: "AbortError" }));
-          }, 30_000);
-        });
-        const response = await Promise.race([
-          fetcher(endpoint, { method: "POST", headers, body: requestBody, signal: controller.signal }),
-          timeoutPromise
-        ]);
-        if (!response.ok) { lastStatus = response.status; continue; }
-        const data = await response.json() as {
-          model?: string;
-          choices?: Array<{ message?: { content?: unknown } }>;
-          candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
-        };
-        const answer = isGoogle
-          ? data.candidates?.[0]?.content?.parts?.map(part => typeof part.text === "string" ? part.text : "").join("")
-          : data.choices?.[0]?.message?.content;
-        if (typeof answer !== "string" || !answer.trim()) return json({ error: "invalid_provider_response" }, 502);
-        return json({ answer: answer.trim(), provider: provider.provider, model: data.model || provider.model });
-      } catch (error) {
-        lastStatus = error instanceof Error && error.name === "AbortError" ? 504 : 502;
-      } finally {
-        clearTimeout(timeout);
+    try {
+      const db = createDatabase(env.DATABASE_URL);
+
+      if (request.method === "GET" && url.pathname === "/api/conversations") {
+        const rows = await db.select().from(conversations).where(eq(conversations.ownerId, "owner")).orderBy(desc(conversations.updatedAt)).limit(30);
+        return json({ conversations: rows });
       }
+
+      const conversationMessages = url.pathname.match(/^\/api\/conversations\/([0-9a-f-]+)\/messages$/i);
+      if (request.method === "GET" && conversationMessages) {
+        const conversationId = conversationMessages[1];
+        if (!isUuid(conversationId)) return json({ error: "invalid_id" }, 400);
+        const rows = await db.select().from(messageRows).innerJoin(conversations, eq(messageRows.conversationId, conversations.id))
+          .where(and(eq(messageRows.conversationId, conversationId), eq(conversations.ownerId, "owner")))
+          .orderBy(messageRows.createdAt);
+        return json({ messages: rows.map(row => row.messages) });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/chat") {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 32_000) return json({ error: "payload_too_large" }, 413);
+        let body: { messages?: unknown; conversationId?: unknown };
+        try { body = JSON.parse(raw) as { messages?: unknown; conversationId?: unknown }; }
+        catch { return json({ error: "invalid_json" }, 400); }
+        const history = parseMessages(body.messages);
+        if (!history) return json({ error: "invalid_messages", message: "Fournissez entre 1 et 20 messages valides." }, 400);
+        const lastUser = [...history].reverse().find(message => message.role === "user");
+        if (!lastUser) return json({ error: "missing_user_message" }, 400);
+
+        let conversationId: string;
+        if (isUuid(body.conversationId)) {
+          const existing = await db.select({ id: conversations.id }).from(conversations)
+            .where(and(eq(conversations.id, body.conversationId), eq(conversations.ownerId, "owner"))).limit(1);
+          if (!existing.length) return json({ error: "conversation_not_found" }, 404);
+          conversationId = existing[0].id;
+        } else {
+          const created = await db.insert(conversations).values({ title: lastUser.content.slice(0, 80) }).returning({ id: conversations.id });
+          conversationId = created[0].id;
+        }
+
+        await db.insert(messageRows).values({ conversationId, role: "user", content: lastUser.content });
+        const result = await generate(history, env, fetcher);
+        await db.insert(messageRows).values({
+          conversationId,
+          role: "assistant",
+          content: result.answer,
+          provider: result.provider,
+          model: result.model
+        });
+        await db.update(conversations).set({ updatedAt: new Date() }).where(eq(conversations.id, conversationId));
+        return json({ ...result, conversationId });
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/tasks") {
+        const rows = await db.select().from(tasks).where(eq(tasks.ownerId, "owner")).orderBy(desc(tasks.createdAt)).limit(100);
+        return json({ tasks: rows });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/tasks") {
+        const body = await request.json() as { title?: unknown; description?: unknown; dueAt?: unknown };
+        if (typeof body.title !== "string" || !body.title.trim() || body.title.length > 200) return json({ error: "invalid_title" }, 400);
+        const created = await db.insert(tasks).values({
+          title: body.title.trim(),
+          description: typeof body.description === "string" ? body.description.slice(0, 2000) : "",
+          dueAt: typeof body.dueAt === "string" ? new Date(body.dueAt) : null
+        }).returning();
+        return json({ task: created[0] }, 201);
+      }
+
+      const taskMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]+)$/i);
+      if (request.method === "PATCH" && taskMatch) {
+        const taskId = taskMatch[1];
+        if (!isUuid(taskId)) return json({ error: "invalid_id" }, 400);
+        const body = await request.json() as { status?: unknown };
+        if (!["open", "in_progress", "done", "cancelled"].includes(String(body.status))) return json({ error: "invalid_status" }, 400);
+        const updated = await db.update(tasks).set({ status: String(body.status), updatedAt: new Date() })
+          .where(and(eq(tasks.id, taskId), eq(tasks.ownerId, "owner"))).returning();
+        return updated.length ? json({ task: updated[0] }) : json({ error: "task_not_found" }, 404);
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/memory") {
+        const query = (url.searchParams.get("q") || "").trim();
+        const rows = query
+          ? await db.select().from(memoryItems).where(and(
+              eq(memoryItems.ownerId, "owner"),
+              eq(memoryItems.active, true),
+              sql\`to_tsvector('simple', \${memoryItems.content}) @@ plainto_tsquery('simple', \${query})\`
+            )).orderBy(desc(memoryItems.importance), desc(memoryItems.updatedAt)).limit(30)
+          : await db.select().from(memoryItems).where(and(eq(memoryItems.ownerId, "owner"), eq(memoryItems.active, true)))
+              .orderBy(desc(memoryItems.importance), desc(memoryItems.updatedAt)).limit(30);
+        return json({ memories: rows });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/memory") {
+        const body = await request.json() as { content?: unknown; category?: unknown; importance?: unknown };
+        if (typeof body.content !== "string" || !body.content.trim() || body.content.length > 4000) return json({ error: "invalid_content" }, 400);
+        const importance = Number(body.importance ?? 3);
+        const created = await db.insert(memoryItems).values({
+          content: body.content.trim(),
+          category: typeof body.category === "string" ? body.category.slice(0, 60) : "general",
+          importance: Number.isInteger(importance) ? Math.max(1, Math.min(5, importance)) : 3,
+          source: "user"
+        }).returning();
+        return json({ memory: created[0] }, 201);
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/approvals") {
+        const rows = await db.select().from(approvals).where(and(eq(approvals.ownerId, "owner"), eq(approvals.status, "pending")))
+          .orderBy(desc(approvals.createdAt)).limit(50);
+        return json({ approvals: rows });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/approvals") {
+        const body = await request.json() as { actionType?: unknown; payload?: unknown };
+        if (typeof body.actionType !== "string" || !body.actionType.trim()) return json({ error: "invalid_action_type" }, 400);
+        const created = await db.insert(approvals).values({
+          actionType: body.actionType.slice(0, 100),
+          payload: body.payload && typeof body.payload === "object" ? body.payload : {}
+        }).returning();
+        return json({ approval: created[0] }, 201);
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/agent-runs") {
+        const rows = await db.select().from(agentRuns).where(eq(agentRuns.ownerId, "owner")).orderBy(desc(agentRuns.createdAt)).limit(50);
+        return json({ runs: rows });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/agent-runs") {
+        const body = await request.json() as { agentName?: unknown; input?: unknown };
+        if (typeof body.agentName !== "string" || !["Research", "Coder", "Planner"].includes(body.agentName)) return json({ error: "invalid_agent" }, 400);
+        const created = await db.insert(agentRuns).values({
+          agentName: body.agentName,
+          input: body.input && typeof body.input === "object" ? body.input : {}
+        }).returning();
+        return json({ run: created[0] }, 202);
+      }
+
+      return json({ error: "not_found" }, 404);
+    } catch (error) {
+      console.error("JARVIS database/API request failed", error instanceof Error ? error.message : "unknown");
+      return json({ error: "internal_error", message: "Une erreur serveur est survenue. Vérifiez les journaux JARVIS." }, 500);
     }
-    return json({ error: "provider_unavailable", message: "Les fournisseurs IA configurés sont indisponibles (HTTP " + lastStatus + ")." }, lastStatus === 504 ? 504 : 502);
   }
 
   return env.ASSETS.fetch(request);
