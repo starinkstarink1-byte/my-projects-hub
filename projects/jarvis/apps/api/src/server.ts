@@ -25,7 +25,7 @@ export function buildServer(options: { env?: NodeJS.ProcessEnv; fetcher?: typeof
       const result = await generateWithProvider([
         { role: "system", content: "Tu es JARVIS, un assistant personnel francophone, précis et honnête. Tu ne prétends jamais avoir exécuté une action externe sans confirmation d'un outil. Tu demandes une approbation explicite avant toute action sensible, irréversible, coûteuse ou externe." },
         ...parsed.data.messages
-      ], env, options.fetcher);
+      ], env, options.fetcher ?? fetch);
       return reply.send(result);
     } catch (error) {
       const statusCode = typeof error === "object" && error && "statusCode" in error && typeof error.statusCode === "number" ? error.statusCode : 502;
