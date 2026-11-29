@@ -11,6 +11,6 @@
   "vars": {
     "JARVIS_DEFAULT_PROVIDER": "groq",
     "GROQ_MODEL": "openai/gpt-oss-20b",
-    "GOOGLE_GEMINI_MODEL": "gemini-2.5-flash"
+    "GOOGLE_GEMINI_MODEL": "gemini-3.7-flash"
   }
 }
