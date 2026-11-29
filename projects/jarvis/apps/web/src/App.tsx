@@ -53,9 +53,17 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/session", { cache: "no-store" })
-      .then(response => { if (active) setAccessToken(response.ok ? "cookie" : ""); })
-      .catch(() => { if (active) setAccessToken(""); });
+    const legacyToken = sessionStorage.getItem("jarvis_access_token");
+    const sessionRequest = legacyToken
+      ? fetch("/api/auth/session", { method: "POST", headers: { authorization: "Bearer " + legacyToken } })
+      : fetch("/api/auth/session", { cache: "no-store" });
+    sessionRequest.then(response => {
+      if (!active) return;
+      if (response.ok) {
+        setAccessToken("cookie");
+        if (legacyToken) sessionStorage.removeItem("jarvis_access_token");
+      } else setAccessToken("");
+    }).catch(() => { if (active) setAccessToken(""); });
     return () => { active = false; };
   }, []);
 
