@@ -242,7 +242,7 @@ export default function App() {
   }
 
   const providers = [health?.providers.groq ? "Groq" : null, health?.providers.google ? "Gemini" : null].filter(Boolean);
-  const openTasks = tasks.filter(task => task.status !== "done" && task.status !== "cancelled" && /^(homework|exam|quiz|project|study session)(\\s*\\||$)/i.test(task.description));
+  const openTasks = tasks.filter(task => task.status !== "done" && task.status !== "cancelled" && /^(homework|exam|quiz|project|study session)(\s*\||$)/i.test(task.description));
   const dueSoon = openTasks.filter(task => task.dueAt && new Date(task.dueAt).getTime() >= Date.now() && new Date(task.dueAt).getTime() < Date.now() + 7 * 86400000).length;
 
   return (
