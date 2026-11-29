@@ -96,7 +96,16 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
             max_completion_tokens: 2048
           });
         }
-        const response = await fetcher(endpoint, { method: "POST", headers, body: requestBody, signal: controller.signal });
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          setTimeout(() => {
+            controller.abort();
+            reject(Object.assign(new Error("Provider request timed out"), { name: "AbortError" }));
+          }, 30_000);
+        });
+        const response = await Promise.race([
+          fetcher(endpoint, { method: "POST", headers, body: requestBody, signal: controller.signal }),
+          timeoutPromise
+        ]);
         if (!response.ok) { lastStatus = response.status; continue; }
         const data = await response.json() as {
           model?: string;
