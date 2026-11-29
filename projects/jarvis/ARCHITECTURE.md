@@ -36,15 +36,16 @@ projects/jarvis/
     contracts/           # shared request/response and event schemas
     config/              # validated environment configuration
     db/                  # schema, migrations, repositories
-    agent/               # orchestration loop, policies, execution state
+    agent/               # bounded orchestration loop and run state
+    policy/              # isolated authorization, risk classification, approvals
+    audit/               # append-only audit event contracts and writer
     models/              # Claude/OpenAI adapters and routing policy
     memory/              # explicit facts, preferences, summaries, retrieval
     tools/               # typed integrations and permission scopes
     jobs/                # durable job contracts and scheduling abstraction
     voice/               # later: streaming speech session interfaces
     observability/       # logging, metrics, tracing helpers
-  docs/
-    adr/                 # architecture decision records
+  decisions/             # architecture decision records (ADRs)
   .env.example           # names and safe placeholders only
   README.md
   ARCHITECTURE.md
@@ -53,7 +54,7 @@ projects/jarvis/
   HANDOFF.md
 ```
 
-This is a target layout, not a requirement to create every package immediately. Start with the smallest runnable vertical slice and extract packages only when boundaries are real. The API and worker must call the same agent and policy packages; never duplicate tool authorization logic.
+This is a target layout, not a requirement to create every package immediately. Start with the smallest runnable vertical slice and extract packages only when boundaries are real. The API and worker must call the same agent and policy packages; never duplicate tool authorization logic. Dependency direction: agent → policy; policy depends only on contracts/config and never executes tools; tools never import agent. Both API and worker use the same policy implementation. Audit writes are centralized through packages/audit.
 
 ## 4. Runtime boundaries
 
@@ -79,7 +80,7 @@ This is a target layout, not a requirement to create every package immediately. 
 - Returns a result only after the relevant tool confirms its outcome.
 
 ### Policy and approval engine
-Every tool declares a risk level and required scope. Read-only low-risk operations may run automatically when the user has granted that scope. External writes, messages, purchases, deletion, account/security changes, and sensitive data disclosure require a specific approval bound to the exact action payload. Approval expires and cannot be reused for a changed payload.
+Every tool declares a risk level and required scope. Read-only low-risk operations may run automatically when the user has granted that scope. External writes, messages, purchases, deletion, account/security changes, and sensitive data disclosure require a specific approval bound to the exact action payload. Approval expires and cannot be reused for a changed payload. Bind approval to SHA-256 of a canonical payload (RFC 8785 JSON Canonicalization Scheme) containing tool name, tool-schema version, normalized arguments, and destination/account identifier. Default approval lifetime is 5 minutes; expired or changed payloads require fresh approval.
 
 ### Worker
 - Claims durable jobs with leases.
@@ -124,7 +125,11 @@ Use a user-initiated microphone session, visible recording state, explicit permi
 ### Telephone
 PSTN calling requires a telephony provider, a provisioned/verified number, webhook endpoint, media streaming, speech pipeline, caller authentication, consent/recording notices where required, and usage monitoring. This is a separate paid and compliance-sensitive milestone. Never infer that the owner's personal number is available or connected.
 
-## 8. Identity model\n\nThe first deployment is single-owner, not a public multi-tenant SaaS. Use passkeys or a trusted OIDC provider when implementation begins; sessions use secure HttpOnly cookies, SameSite protection, CSRF defenses, and server-side authorization. Do not build account registration or organization management in the MVP. Keep ownership fields and authorization checks explicit so expansion later is possible without pretending multi-tenancy exists today.\n\n## 9. Deployment model
+## 8. Identity model
+
+The first deployment is single-owner, not a public multi-tenant SaaS. Use passkeys or a trusted OIDC provider when implementation begins; sessions use secure HttpOnly cookies, SameSite protection, CSRF defenses, and server-side authorization. Do not build account registration or organization management in the MVP. Keep ownership fields and authorization checks explicit so expansion later is possible without pretending multi-tenancy exists today.
+
+## 9. Deployment model
 
 Initial deployment should have independently restartable web/API and worker processes, managed PostgreSQL, encrypted secrets, backups, TLS, health checks, and error monitoring. Use a single region initially. Add a second worker replica only after job claiming and idempotency are proven.
 
