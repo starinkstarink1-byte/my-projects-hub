@@ -38,10 +38,8 @@ export default function App() {
   const [memoryCategory, setMemoryCategory] = useState("school");
   const [listening, setListening] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [activeSection, setActiveSection] = useState("home");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"general" | "school" | "memory" | "providers">("general");
-  const logRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<Recognition | null>(null);
   const transcriptRef = useRef("");
 
