@@ -100,8 +100,7 @@ async function validSessionCookie(request: Request, secret: string) {
 
 async function authorized(request: Request, env: Env) {
   if (!env.JARVIS_ACCESS_TOKEN) return false;
-  const bearer = request.headers.get("authorization") === "Bearer " + env.JARVIS_ACCESS_TOKEN;
-  return bearer || await validSessionCookie(request, env.JARVIS_ACCESS_TOKEN);
+  return await validSessionCookie(request, env.JARVIS_ACCESS_TOKEN);
 }
 
 function parseMessages(value: unknown): Message[] | null {

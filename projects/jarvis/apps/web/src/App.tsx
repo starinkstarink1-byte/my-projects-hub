@@ -59,6 +59,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
     const legacyToken = sessionStorage.getItem("jarvis_access_token");
+    if (legacyToken) sessionStorage.removeItem("jarvis_access_token");
     const sessionRequest = legacyToken
       ? fetch("/api/auth/session", { method: "POST", headers: { authorization: "Bearer " + legacyToken } })
       : fetch("/api/auth/session", { cache: "no-store" });
@@ -66,7 +67,6 @@ export default function App() {
       if (!active) return;
       if (response.ok) {
         setAccessToken("cookie");
-        if (legacyToken) sessionStorage.removeItem("jarvis_access_token");
       } else setAccessToken("");
     }).catch(() => { if (active) setAccessToken(""); });
     return () => { active = false; };
@@ -81,17 +81,16 @@ export default function App() {
   useEffect(() => {
     if (!accessToken) return;
     let active = true;
-    const headers = { authorization: "Bearer " + accessToken };
     async function loadWorkspace() {
       try {
-        const conversationResponse = await fetch("/api/conversations", { headers });
+        const conversationResponse = await fetch("/api/conversations");
         if (conversationResponse.ok) {
           const data = await conversationResponse.json() as { conversations?: Array<{ id: string }> };
           let selectedId = conversationId;
           const latest = data.conversations?.[0];
           if (!selectedId && latest) selectedId = latest.id;
           if (selectedId) {
-            const response = await fetch("/api/conversations/" + selectedId + "/messages", { headers });
+            const response = await fetch("/api/conversations/" + selectedId + "/messages");
             if (response.ok) {
               const body = await response.json() as { messages?: Array<{ role: "user" | "assistant"; content: string; createdAt: string }> };
               const restored = (body.messages || []).map(item => ({ role: item.role, content: item.content, at: item.createdAt }));
@@ -100,7 +99,7 @@ export default function App() {
             }
           } else if (active) setMessages([initialMessage]);
         }
-        const [taskResponse, memoryResponse] = await Promise.all([fetch("/api/tasks", { headers }), fetch("/api/memory", { headers })]);
+        const [taskResponse, memoryResponse] = await Promise.all([fetch("/api/tasks"), fetch("/api/memory")]);
         if (active && taskResponse.ok) {
           const body = await taskResponse.json() as { tasks?: Task[] };
           setTasks(body.tasks || []);
@@ -128,7 +127,7 @@ export default function App() {
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ messages: next.slice(-20).map(({ role, content: item }) => ({ role, content: item })), ...(conversationId ? { conversationId } : {}) }),
         signal: controller.signal
       });
@@ -233,7 +232,7 @@ export default function App() {
     if (!taskDraft.trim() || !accessToken) return;
     const description = [taskKind, taskSubject.trim() ? "Subject: " + taskSubject.trim() : "", taskDue ? "Due: " + new Date(taskDue).toISOString() : ""].filter(Boolean).join(" | ");
     const response = await fetch("/api/tasks", {
-      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
+      method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ title: taskDraft.trim(), description, ...(taskDue ? { dueAt: new Date(taskDue).toISOString() } : {}) })
     });
     if (!response.ok) { setError("I couldn't save that school item."); return; }
@@ -246,7 +245,7 @@ export default function App() {
     if (!accessToken) return;
     const nextStatus = task.status === "done" ? "open" : "done";
     const response = await fetch("/api/tasks/" + task.id, {
-      method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
+      method: "PATCH", headers: { "content-type": "application/json" },
       body: JSON.stringify({ status: nextStatus })
     });
     if (!response.ok) { setError("I couldn't update that item."); return; }
@@ -257,7 +256,7 @@ export default function App() {
     event.preventDefault();
     if (!memoryDraft.trim() || !accessToken) return;
     const response = await fetch("/api/memory", {
-      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
+      method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ content: memoryDraft.trim(), category: memoryCategory, importance: 4 })
     });
     if (!response.ok) { setError("I couldn't save that memory."); return; }
@@ -290,7 +289,6 @@ export default function App() {
     if (!accessToken) { setError("Connect your private workspace before exporting memory."); return; }
     try {
       const response = await fetch("/api/export", {
-        headers: { authorization: "Bearer " + accessToken },
         cache: "no-store"
       });
       if (!response.ok) throw new Error("The server could not prepare your complete memory extract.");
@@ -332,11 +330,11 @@ export default function App() {
       </section>
       {error&&<div className="minimal-error" role="alert">{error}</div>}
       <div aria-live="polite" style={{position:"absolute",width:1,height:1,padding:0,margin:-1,overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap",border:0}}>{messages[messages.length-1]?.content||""}</div>
-      <footer className="minimal-footer"><span>PRIVÉ · FRANÇAIS · VOICE FIRST</span><button onClick={()=>setSettingsOpen(true)}>SETTINGS</button></footer>
+      <footer className="minimal-footer"><span>PRIVATE · ENGLISH (US) · VOICE FIRST</span><button onClick={()=>setSettingsOpen(true)}>SETTINGS</button></footer>
       {settingsOpen&&<div className="settings-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSettingsOpen(false);}}><section className="settings-panel" role="dialog" aria-modal="true" aria-label="JARVIS settings">
         <header className="settings-header"><div><span>JARVIS CONTROL</span><h2>Settings</h2></div><button onClick={()=>setSettingsOpen(false)} aria-label="Close">×</button></header>
         <nav className="settings-tabs"><button className={settingsTab==="general"?"selected":""} onClick={()=>setSettingsTab("general")}>General</button><button className={settingsTab==="providers"?"selected":""} onClick={()=>setSettingsTab("providers")}>AI keys</button><button className={settingsTab==="school"?"selected":""} onClick={()=>setSettingsTab("school")}>School</button><button className={settingsTab==="memory"?"selected":""} onClick={()=>setSettingsTab("memory")}>Memory</button></nav>
-        {settingsTab==="general"&&<div className="settings-content"><div className="setting-row"><div><strong>Voice replies</strong><small>Speak answers out loud</small></div><button className={voiceEnabled?"toggle on":"toggle"} onClick={()=>setVoiceEnabled(v=>!v)}>{voiceEnabled?"ON":"OFF"}</button></div><div className="setting-row"><div><strong>Language</strong><small>Assistant and speech</small></div><b>FRANÇAIS (CANADA)</b></div><div className="setting-row"><div><strong>Voice shortcut</strong><small>Start or stop hands-free listening</small></div><select aria-label="Voice shortcut" value={voiceShortcut} onChange={e=>updateVoiceShortcut(e.target.value)} style={{background:"#102a48",color:"#dff8ff",border:"1px solid #91b9d544",borderRadius:10,padding:"8px 10px",fontSize:10}}><option value="Alt+Space">Alt + Space</option><option value="Ctrl+Space">Ctrl + Space</option><option value="F8">F8</option></select></div><form className="settings-connect" onSubmit={e=>{e.preventDefault();void saveAccess();}}><input type="password" autoComplete="off" placeholder="Private access token" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)}/><button>{accessToken?(tokenDraft.trim()?"Update":"Sign out"):"Connect"}</button></form><button className="settings-secondary" onClick={newConversation}>New conversation</button></div>}
+        {settingsTab==="general"&&<div className="settings-content"><div className="setting-row"><div><strong>Voice replies</strong><small>Speak answers out loud</small></div><button className={voiceEnabled?"toggle on":"toggle"} onClick={()=>setVoiceEnabled(v=>!v)}>{voiceEnabled?"ON":"OFF"}</button></div><div className="setting-row"><div><strong>Language</strong><small>Assistant and speech</small></div><b>ENGLISH (UNITED STATES)</b></div><div className="setting-row"><div><strong>Voice shortcut</strong><small>Start or stop hands-free listening</small></div><select aria-label="Voice shortcut" value={voiceShortcut} onChange={e=>updateVoiceShortcut(e.target.value)} style={{background:"#102a48",color:"#dff8ff",border:"1px solid #91b9d544",borderRadius:10,padding:"8px 10px",fontSize:10}}><option value="Alt+Space">Alt + Space</option><option value="Ctrl+Space">Ctrl + Space</option><option value="F8">F8</option></select></div><form className="settings-connect" onSubmit={e=>{e.preventDefault();void saveAccess();}}><input type="password" autoComplete="off" placeholder="Private access token" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)}/><button>{accessToken?(tokenDraft.trim()?"Update":"Sign out"):"Connect"}</button></form><button className="settings-secondary" onClick={newConversation}>New conversation</button></div>}
         {settingsTab==="providers"&&<div className="settings-content"><p className="settings-note">API keys stay encrypted on Cloudflare. Never paste secrets into chat or browser storage.</p>{[["Groq",health?.providers.groq],["Google Gemini",health?.providers.google],["PostgreSQL",health?.databaseConfigured]].map(([name,ok])=><div className="provider-row"><div><strong>{name}</strong><small>Cloud service</small></div><span className={ok?"provider-ready":"provider-missing"}>{ok?"CONNECTED":"NOT SET"}</span></div>)}<p className="settings-note">Add or rotate keys in Cloudflare → Workers & Pages → jarvis-personal → Settings → Variables and Secrets. Save as encrypted secrets. Free quotas apply.</p></div>}
         {settingsTab==="school"&&<div className="settings-content"><p className="settings-note">I only use school details you save. I never guess classes or due dates.</p><form className="school-mini-form" onSubmit={addTask}><input value={taskDraft} onChange={e=>setTaskDraft(e.target.value)} placeholder="Homework, exam or project"/><select value={taskKind} onChange={e=>setTaskKind(e.target.value)}><option>Homework</option><option>Exam</option><option>Quiz</option><option>Project</option><option>Study session</option></select><input value={taskSubject} onChange={e=>setTaskSubject(e.target.value)} placeholder="Subject / class"/><input type="datetime-local" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/><button disabled={!taskDraft.trim()||!accessToken}>Save school item</button></form><div className="settings-list">{openTasks.slice(0,10).map(t=><button className="settings-list-row" key={t.id} onClick={()=>void toggleTask(t)}><span>{t.title}<small>{t.description}</small></span><b>✓</b></button>)}</div></div>}
         {settingsTab==="memory"&&<div className="settings-content"><p className="settings-note">Server memory stays in PostgreSQL. The browser stores only a conversation pointer and voice shortcut; export a copy regularly.</p><form className="memory-mini-form" onSubmit={addMemory}><select value={memoryCategory} onChange={e=>setMemoryCategory(e.target.value)}><option value="school">School / classes</option><option value="personal">Personal preference</option><option value="project">Project</option><option value="general">General</option></select><textarea value={memoryDraft} onChange={e=>setMemoryDraft(e.target.value)} placeholder="What should JARVIS remember?"/><button disabled={!memoryDraft.trim()||!accessToken}>Save memory</button></form>{memories.slice(0,12).map(m=><div className="memory-plain" key={m.id}><small>{m.category}</small>{m.content}</div>)}<button className="settings-secondary" onClick={exportMemory}>Download memory extract</button></div>}

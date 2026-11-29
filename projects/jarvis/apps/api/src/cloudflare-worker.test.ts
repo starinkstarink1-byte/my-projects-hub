@@ -59,9 +59,11 @@ describe("Cloudflare edge runtime", () => {
     const logout = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { method: "DELETE", headers: { cookie } }), env);
     expect(logout.headers.get("set-cookie")).toContain("Max-Age=0");
   });
-  it("rejects incorrect access tokens before database access", async () => {
-    const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret" } as unknown as Env;
-    const response = await handleJarvisRequest(new Request("https://jarvis.test/api/chat", { method: "POST", headers: { authorization: "Bearer wrong" }, body: "{}" }), env);
+  it("rejects bearer tokens on private routes; only the signed session cookie is accepted", async () => {
+    const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret", DATABASE_URL: "postgres://test" } as unknown as Env;
+    const response = await handleJarvisRequest(new Request("https://jarvis.test/api/export", {
+      headers: { authorization: "Bearer owner-secret" }
+    }), env, fetch, () => { throw new Error("Database must not be reached without a session cookie."); });
     expect(response.status).toBe(401);
   });
 
@@ -176,8 +178,12 @@ describe("Cloudflare edge runtime", () => {
       }
     } as unknown as ReturnType<typeof createDatabase>;
     const env = { ASSETS: assets, DATABASE_URL: "postgres://test", JARVIS_ACCESS_TOKEN: "owner-secret" } as unknown as Env;
+    const login = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", {
+      method: "POST", headers: { authorization: "Bearer owner-secret" }
+    }), env);
+    const cookie = (login.headers.get("set-cookie") || "").split(";")[0] || "";
     const response = await handleJarvisRequest(new Request("https://jarvis.test/api/export", {
-      headers: { authorization: "Bearer owner-secret" }
+      headers: { cookie }
     }), env, fetch, () => fakeDatabase);
     expect(response.status).toBe(200);
     const body = await response.json() as { conversations: unknown[]; messages: unknown[]; tasks: unknown[]; memories: unknown[] };
