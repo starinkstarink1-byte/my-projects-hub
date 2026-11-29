@@ -1,4 +1,5 @@
 import { validateWorkspaceEvent, transitionTask, claimNextTask, isPresenceStale, stableAgentIdentity } from "./core.js";
+import { LiveWorkspaceConnection } from "./realtime.js";
 
 // The UI intentionally shows no live activity until authenticated adapters emit real events.
 (() => {
@@ -33,3 +34,42 @@ import { validateWorkspaceEvent, transitionTask, claimNextTask, isPresenceStale,
     }
   });
 })();
+
+  // A gateway URL is deliberately opt-in. Without a configured gateway, agents stay offline.
+  const gatewayUrl = document.querySelector('meta[name="projecthub-gateway"]')?.content?.trim();
+  if (gatewayUrl) {
+    const connection = new LiveWorkspaceConnection({ url: gatewayUrl });
+    const connectionLabel = document.querySelector(".sync-state");
+    const activity = document.querySelector(".empty-activity");
+    connection.addEventListener("connection-state", event => {
+      if (connectionLabel) connectionLabel.innerHTML = `<i></i> Gateway · ${event.detail.state}`;
+    });
+    connection.addEventListener("workspace-event", event => {
+      const item = event.detail;
+      if (item.type === "agent.presence") {
+        const id = item.actor.agentId.toLowerCase();
+        const card = [...document.querySelectorAll(".agent-card")].find(node =>
+          node.querySelector(".agent-info strong")?.textContent.toLowerCase() === id
+        );
+        if (card) {
+          const state = card.querySelector(".agent-state");
+          const dot = card.querySelector(".presence-dot");
+          if (state) state.textContent = item.state;
+          if (dot) dot.className = `presence-dot ${item.state === "working" ? "online" : "offline"}`;
+        }
+      }
+      if (activity) {
+        const row = document.createElement("div");
+        row.className = "empty-activity";
+        const who = item.actor?.agentId ?? "Workspace";
+        row.textContent = `${who} · ${item.type.replaceAll(".", " ")} · ${new Date(item.occurredAt).toLocaleTimeString()}`;
+        activity.replaceWith(row);
+      }
+    });
+    connection.addEventListener("connection-error", event => {
+      console.warn("Project Hub gateway connection issue", event.detail);
+    });
+    connection.connect();
+    window.addEventListener("pagehide", () => connection.close(), { once: true });
+    window.ProjectHub.connection = connection;
+  }
