@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, ilike } from "drizzle-orm";
 import { createDatabase } from "./db/client.js";
 import { approvals, agentRuns, conversations, memoryItems, messages as messageRows, tasks } from "./db/schema.js";
 
@@ -220,7 +220,7 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
           ? await db.select().from(memoryItems).where(and(
               eq(memoryItems.ownerId, "owner"),
               eq(memoryItems.active, true),
-              sql\`to_tsvector('simple', \${memoryItems.content}) @@ plainto_tsquery('simple', \${query})\`
+              ilike(memoryItems.content, "%" + query + "%")
             )).orderBy(desc(memoryItems.importance), desc(memoryItems.updatedAt)).limit(30)
           : await db.select().from(memoryItems).where(and(eq(memoryItems.ownerId, "owner"), eq(memoryItems.active, true)))
               .orderBy(desc(memoryItems.importance), desc(memoryItems.updatedAt)).limit(30);
