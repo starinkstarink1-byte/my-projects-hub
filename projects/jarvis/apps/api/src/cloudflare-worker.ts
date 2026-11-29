@@ -181,7 +181,7 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
         try { body = JSON.parse(raw) as { messages?: unknown; conversationId?: unknown }; }
         catch { return json({ error: "invalid_json" }, 400); }
         const history = parseMessages(body.messages);
-        if (!history) return json({ error: "invalid_messages", message: "Fournissez entre 1 et 20 messages valides." }, 400);
+        if (!history) return json({ error: "invalid_messages", message: "Provide between 1 and 20 valid messages." }, 400);
         const lastUser = [...history].reverse().find(message => message.role === "user");
         if (!lastUser) return json({ error: "missing_user_message" }, 400);
 
