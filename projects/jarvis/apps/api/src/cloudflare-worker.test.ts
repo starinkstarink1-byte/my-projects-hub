@@ -42,6 +42,19 @@ describe("Cloudflare edge runtime", () => {
     expect(googleAuth).toBe("gg");
   });
 
+  it("uses English-only instructions and saved school context", async () => {
+    let sentBody: { messages?: Array<{ role: string; content: string }> } | undefined;
+    const env = { GROQ_API_KEY: "g", JARVIS_DEFAULT_PROVIDER: "groq" } as unknown as Env;
+    await generate([{ role: "user", content: "What homework do I have?" }], env, async (_url, init) => {
+      sentBody = JSON.parse(String(init?.body)) as typeof sentBody;
+      return new Response(JSON.stringify({ choices: [{ message: { content: "You have one assignment." } }] }), { status: 200 });
+    }, "My school is North High", "HOMEWORK | Biology worksheet | due 2026-12-02");
+    const system = sentBody?.messages?.find(message => message.role === "system")?.content || "";
+    expect(system).toContain("ALWAYS reply in English");
+    expect(system).toContain("Never invent a class timetable");
+    expect(system).toContain("Biology worksheet");
+    expect(system).toContain("2026-12-02");
+  });
   it("serves the built web assets for application routes", async () => {
     const env = { ASSETS: { fetch: async () => new Response("react app") } } as unknown as Env;
     const response = await handleJarvisRequest(new Request("https://jarvis.test/"), env);
