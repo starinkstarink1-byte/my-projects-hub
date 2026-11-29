@@ -70,7 +70,7 @@ function isUuid(value: unknown): value is string {
 export async function generate(messages: Message[], env: Env, fetcher: typeof fetch = fetch, memoryContext = "", schoolContext = "") {
   const providers = candidates(env);
   const lastUserText = [...messages].reverse().find(message => message.role === "user")?.content || "";
-  const researchIntent = /\b(search|research|latest|news|statistics|stats|price|prices|compare|source|sources|current|today|this week|market data|meta quest)\b/i.test(lastUserText);
+  const researchIntent = /\b(search|research|latest|news|statistics|stats|price|prices|compare|source|sources|current|today|this week|market data|meta quest|weather|forecast|breaking|météo|meteo|prévisions|actualités|actualité|aujourd'hui|aujourdhui|maintenant|en direct|prix|cours|comparaison|recherche|sources|récent|récente|dernières nouvelles)\b/i.test(lastUserText);
   const orderedProviders = researchIntent ? [...providers].sort((left, right) => left.provider === "google" ? -1 : right.provider === "google" ? 1 : 0) : providers;
   if (!providers.length) throw Object.assign(new Error("No AI provider is configured on the server."), { statusCode: 503 });
   let lastStatus = 503;
