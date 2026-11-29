@@ -101,7 +101,7 @@ export async function generateWithProvider(
       const answer = isGoogle
         ? data.candidates?.[0]?.content?.parts?.map(part => typeof part.text === "string" ? part.text : "").join("")
         : data.choices?.[0]?.message?.content;
-      if (typeof answer !== "string" || !answer.trim()) throw new Error("Le fournisseur a renvoyé une réponse vide ou non textuelle.");
+      if (typeof answer !== "string" || !answer.trim()) throw new Error("The provider returned an empty or non-text response.");
       return { answer: answer.trim(), provider: candidate.name, model: data.model || candidate.model };
     } catch (error) {
       if (error instanceof Error && !error.message.includes("fetch failed") && error.name !== "AbortError") throw error;
