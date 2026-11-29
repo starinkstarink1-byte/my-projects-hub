@@ -33,6 +33,15 @@ function candidates(env: Env) {
   return googleFirst ? [...google, ...groq] : [...groq, ...google];
 }
 
+const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function hasSameOrigin(request: Request, requestUrl: URL) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try { return new URL(origin).origin === requestUrl.origin; }
+  catch { return false; }
+}
+
 function cookieValue(request: Request, name: string) {
   const cookieHeader = request.headers.get("cookie") || "";
   for (const part of cookieHeader.split(";")) {
@@ -214,6 +223,9 @@ export async function handleJarvisRequest(
   databaseFactory: typeof createDatabase = createDatabase
 ): Promise<Response> {
   const url = new URL(request.url);
+  if (url.pathname.startsWith("/api/") && STATE_CHANGING_METHODS.has(request.method) && !hasSameOrigin(request, url)) {
+    return json({ error: "cross_origin_request" }, 403);
+  }
   if (url.pathname === "/api/auth/session" && request.method === "GET") {
     const authenticated = await authorized(request, env);
     return json({ authenticated }, authenticated ? 200 : 401);

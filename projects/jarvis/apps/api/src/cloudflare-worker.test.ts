@@ -17,14 +17,14 @@ describe("Cloudflare edge runtime", () => {
 
   it("requires an owner access token before private API calls", async () => {
     const env = { ASSETS: assets, GROQ_API_KEY: "hidden" } as unknown as Env;
-    const response = await handleJarvisRequest(new Request("https://jarvis.test/api/chat", { method: "POST", body: "{}" }), env);
+    const response = await handleJarvisRequest(new Request("https://jarvis.test/api/chat", { method: "POST", headers: { origin: "https://jarvis.test" }, body: "{}" }), env);
     expect(response.status).toBe(503);
   });
 
   it("creates a signed, expiring HttpOnly owner session cookie", async () => {
     const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret" } as unknown as Env;
     const login = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", {
-      method: "POST", headers: { authorization: "Bearer owner-secret" }
+      method: "POST", headers: { origin: "https://jarvis.test", authorization: "Bearer owner-secret" }
     }), env);
     expect(login.status).toBe(200);
     const setCookie = login.headers.get("set-cookie") || "";
@@ -56,9 +56,24 @@ describe("Cloudflare edge runtime", () => {
       vi.useRealTimers();
     }
 
-    const logout = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { method: "DELETE", headers: { cookie } }), env);
+    const logout = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { method: "DELETE", headers: { origin: "https://jarvis.test", cookie } }), env);
     expect(logout.headers.get("set-cookie")).toContain("Max-Age=0");
   });
+  it("rejects same-site sibling-origin writes even with a valid session cookie", async () => {
+    const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret", DATABASE_URL: "postgres://test" } as unknown as Env;
+    const login = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", {
+      method: "POST", headers: { origin: "https://jarvis.test", authorization: "Bearer owner-secret" }
+    }), env);
+    const cookie = (login.headers.get("set-cookie") || "").split(";")[0] || "";
+    const response = await handleJarvisRequest(new Request("https://jarvis.test/api/memory", {
+      method: "POST",
+      headers: { origin: "https://evil.jarvis.test", cookie, "content-type": "application/json" },
+      body: JSON.stringify({ content: "unauthorized write", category: "general" })
+    }), env, fetch, () => { throw new Error("Database must not be reached for a cross-origin write."); });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "cross_origin_request" });
+  });
+
   it("rejects bearer tokens on private routes; only the signed session cookie is accepted", async () => {
     const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret", DATABASE_URL: "postgres://test" } as unknown as Env;
     const response = await handleJarvisRequest(new Request("https://jarvis.test/api/export", {
@@ -179,7 +194,7 @@ describe("Cloudflare edge runtime", () => {
     } as unknown as ReturnType<typeof createDatabase>;
     const env = { ASSETS: assets, DATABASE_URL: "postgres://test", JARVIS_ACCESS_TOKEN: "owner-secret" } as unknown as Env;
     const login = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", {
-      method: "POST", headers: { authorization: "Bearer owner-secret" }
+      method: "POST", headers: { origin: "https://jarvis.test", authorization: "Bearer owner-secret" }
     }), env);
     const cookie = (login.headers.get("set-cookie") || "").split(";")[0] || "";
     const response = await handleJarvisRequest(new Request("https://jarvis.test/api/export", {
