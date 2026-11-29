@@ -23,8 +23,8 @@ const json = (payload: unknown, status = 200) => new Response(JSON.stringify(pay
 
 function candidates(env: Env) {
   const googleFirst = env.JARVIS_DEFAULT_PROVIDER === "google";
-  const groq = env.GROQ_API_KEY ? [{ provider: "groq" as const, key: env.GROQ_API_KEY, model: env.GROQ_MODEL || "llama-3.3-70b-versatile", url: "https://api.groq.com/openai/v1/chat/completions" }] : [];
-  const google = env.GOOGLE_GEMINI_API_KEY ? [{ provider: "google" as const, key: env.GOOGLE_GEMINI_API_KEY, model: env.GOOGLE_GEMINI_MODEL || "gemini-2.5-flash", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" }] : [];
+  const groq = env.GROQ_API_KEY ? [{ provider: "groq" as const, key: env.GROQ_API_KEY, model: env.GROQ_MODEL || "openai/gpt-oss-20b" }] : [];
+  const google = env.GOOGLE_GEMINI_API_KEY ? [{ provider: "google" as const, key: env.GOOGLE_GEMINI_API_KEY, model: env.GOOGLE_GEMINI_MODEL || "gemini-3.7-flash" }] : [];
   return googleFirst ? [...google, ...groq] : [...groq, ...google];
 }
 
@@ -70,23 +70,42 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 30_000);
       try {
-        const response = await fetcher(provider.url, {
-          method: "POST",
-          headers: { "content-type": "application/json", authorization: "Bearer " + provider.key },
-          body: JSON.stringify({
+        const systemInstruction = "Tu es JARVIS, un assistant personnel francophone, clair et honnête. Tu ne prétends jamais avoir exécuté une action externe sans confirmation d'un outil. Tu demandes une approbation explicite avant toute action sensible, irréversible, coûteuse ou externe.";
+        const isGoogle = provider.provider === "google";
+        const endpoint = isGoogle
+          ? "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(provider.model) + ":generateContent"
+          : "https://api.groq.com/openai/v1/chat/completions";
+        const headers: Record<string, string> = { "content-type": "application/json" };
+        let requestBody: string;
+        if (isGoogle) {
+          headers["x-goog-api-key"] = provider.key;
+          requestBody = JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: messages.map(message => ({
+              role: message.role === "assistant" ? "model" : "user",
+              parts: [{ text: message.content }]
+            })),
+            generationConfig: { temperature: 0.4, maxOutputTokens: 2048 }
+          });
+        } else {
+          headers.authorization = "Bearer " + provider.key;
+          requestBody = JSON.stringify({
             model: provider.model,
-            messages: [
-              { role: "system", content: "Tu es JARVIS, un assistant personnel francophone, clair et honnête. Tu ne prétends jamais avoir exécuté une action externe sans confirmation d'un outil. Tu demandes une approbation explicite avant toute action sensible, irréversible, coûteuse ou externe." },
-              ...messages
-            ],
+            messages: [{ role: "system", content: systemInstruction }, ...messages],
             temperature: 0.4,
-            max_tokens: 2048
-          }),
-          signal: controller.signal
-        });
+            max_completion_tokens: 2048
+          });
+        }
+        const response = await fetcher(endpoint, { method: "POST", headers, body: requestBody, signal: controller.signal });
         if (!response.ok) { lastStatus = response.status; continue; }
-        const data = await response.json() as { model?: string; choices?: Array<{ message?: { content?: unknown } }> };
-        const answer = data.choices?.[0]?.message?.content;
+        const data = await response.json() as {
+          model?: string;
+          choices?: Array<{ message?: { content?: unknown } }>;
+          candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
+        };
+        const answer = isGoogle
+          ? data.candidates?.[0]?.content?.parts?.map(part => typeof part.text === "string" ? part.text : "").join("")
+          : data.choices?.[0]?.message?.content;
         if (typeof answer !== "string" || !answer.trim()) return json({ error: "invalid_provider_response" }, 502);
         return json({ answer: answer.trim(), provider: provider.provider, model: data.model || provider.model });
       } catch (error) {
