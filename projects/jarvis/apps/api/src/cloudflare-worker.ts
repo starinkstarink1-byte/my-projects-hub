@@ -115,7 +115,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
       if (typeof answer !== "string" || !answer.trim()) throw new Error("The model provider returned an empty or invalid answer.");
       if (isGoogle && researchIntent) {
         const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-        const sources = [...new Map(chunks.filter(chunk => chunk.web?.uri).map(chunk => [chunk.web!.uri!, chunk.web!.title || chunk.web!.uri!])).entries()];
+        const sources = [...new Map(chunks.filter(chunk => chunk.web?.uri).map(chunk => [chunk.web!.uri!, chunk.web!.title || chunk.web!.uri!] as const)).entries()];
         if (sources.length) answer += "\n\nSources:\n" + sources.slice(0, 6).map(([uri, title], index) => (index + 1) + ". " + title + " — " + uri).join("\n");
       }
       return { answer: answer.trim(), provider: provider.provider, model: data.model || provider.model };
