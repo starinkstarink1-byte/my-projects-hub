@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { JARVIS_SPEECH_LOCALE, selectEnglishVoice } from "./voice.js";
+import { JARVIS_SPEECH_LOCALE, selectEnglishUsVoice } from "./voice.js";
 
 type Message = { role: "user" | "assistant"; content: string; at: string };
 type Health = { status: string; databaseConfigured: boolean; providers: { groq: boolean; google: boolean }; selectedProvider: string | null };
@@ -166,7 +166,7 @@ export default function App() {
     utterance.lang = JARVIS_SPEECH_LOCALE;
     utterance.rate = 0.98;
     utterance.pitch = 0.86;
-    const classicVoice = selectEnglishVoice(window.speechSynthesis.getVoices());
+    const classicVoice = selectEnglishUsVoice(window.speechSynthesis.getVoices());
     if (classicVoice) utterance.voice = classicVoice;
     utterance.onstart = () => setStatus("speaking");
     utterance.onend = () => { setStatus("idle"); if (handsFreeRef.current) window.setTimeout(() => startListening(), 250); };
