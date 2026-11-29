@@ -58,7 +58,7 @@ async function route(req, res) {
     }
   }
   if (req.method === "POST" && url.pathname === "/api/tts") {
-    if (!process.env.ELEVENLABS_API_KEY) return send(res, 204, {});
+    if (!process.env.ELEVENLABS_API_KEY) { res.writeHead(204, { "Cache-Control":"no-store" }); return res.end(); }
     try {
       const input = await body(req);
       const text = String(input.text || "").slice(0, 4500);
