@@ -33,8 +33,22 @@ function candidates(env: Env) {
   return googleFirst ? [...google, ...groq] : [...groq, ...google];
 }
 
+function cookieValue(request: Request, name: string) {
+  const cookieHeader = request.headers.get("cookie") || "";
+  for (const part of cookieHeader.split(";")) {
+    const [key, ...value] = part.trim().split("=");
+    if (key === name) {
+      try { return decodeURIComponent(value.join("=")); } catch { return null; }
+    }
+  }
+  return null;
+}
+
 function authorized(request: Request, env: Env) {
-  return Boolean(env.JARVIS_ACCESS_TOKEN) && request.headers.get("authorization") === "Bearer " + env.JARVIS_ACCESS_TOKEN;
+  if (!env.JARVIS_ACCESS_TOKEN) return false;
+  const bearer = request.headers.get("authorization") === "Bearer " + env.JARVIS_ACCESS_TOKEN;
+  const cookie = cookieValue(request, "jarvis_session") === env.JARVIS_ACCESS_TOKEN;
+  return bearer || cookie;
 }
 
 function parseMessages(value: unknown): Message[] | null {
@@ -140,6 +154,35 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
 
 export async function handleJarvisRequest(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
   const url = new URL(request.url);
+  if (url.pathname === "/api/auth/session" && request.method === "GET") {
+    const authenticated = authorized(request, env);
+    return json({ authenticated }, authenticated ? 200 : 401);
+  }
+
+  if (url.pathname === "/api/auth/session" && request.method === "POST") {
+    if (!env.JARVIS_ACCESS_TOKEN) return json({ error: "access_not_configured" }, 503);
+    if (request.headers.get("authorization") !== "Bearer " + env.JARVIS_ACCESS_TOKEN) return json({ error: "unauthorized" }, 401);
+    return new Response(JSON.stringify({ authenticated: true }), {
+      status: 200,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "set-cookie": "jarvis_session=" + encodeURIComponent(env.JARVIS_ACCESS_TOKEN) + "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000"
+      }
+    });
+  }
+
+  if (url.pathname === "/api/auth/session" && request.method === "DELETE") {
+    return new Response(JSON.stringify({ authenticated: false }), {
+      status: 200,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "set-cookie": "jarvis_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0"
+      }
+    });
+  }
+
   if (request.method === "GET" && url.pathname === "/api/health") {
     const options = candidates(env);
     return json({
