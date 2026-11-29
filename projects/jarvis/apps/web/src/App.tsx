@@ -15,7 +15,7 @@ type RecognitionWindow = Window & { SpeechRecognition?: new () => Recognition; w
 
 const initialMessage: Message = {
   role: "assistant",
-  content: "Hello. I'm JARVIS. I'm ready to listen and help.",
+  content: "Bonjour. Je suis JARVIS. Je suis prêt à vous écouter et à vous aider.",
   at: new Date().toISOString()
 };
 
@@ -162,13 +162,13 @@ export default function App() {
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-US";
+    utterance.lang = "fr-CA";
     utterance.rate = 0.98;
     utterance.pitch = 0.86;
     const voices = window.speechSynthesis.getVoices();
-    const classicVoice = voices.find(voice => /^en/i.test(voice.lang) && /google uk english male|microsoft david|david|daniel|guy|thomas/i.test(voice.name))
-      || voices.find(voice => voice.lang.toLowerCase() === "en-us")
-      || voices.find(voice => voice.lang.toLowerCase().startsWith("en"));
+    const classicVoice = voices.find(voice => voice.lang.toLowerCase() === "fr-ca")
+      || voices.find(voice => voice.lang.toLowerCase().startsWith("fr") && /google|microsoft|thomas|henri|paul/i.test(voice.name))
+      || voices.find(voice => voice.lang.toLowerCase().startsWith("fr"));
     if (classicVoice) utterance.voice = classicVoice;
     utterance.onstart = () => setStatus("speaking");
     utterance.onend = () => { setStatus("idle"); if (handsFreeRef.current) window.setTimeout(() => startListening(), 250); };
@@ -183,7 +183,7 @@ export default function App() {
     const SpeechRecognitionCtor = (window as RecognitionWindow).SpeechRecognition || (window as RecognitionWindow).webkitSpeechRecognition;
     if (!SpeechRecognitionCtor || !handsFreeRef.current || !accessToken) return;
     const recognition = new SpeechRecognitionCtor();
-    recognition.lang = "en-US"; recognition.interimResults = true; recognition.continuous = false; recognition.maxAlternatives = 1;
+    recognition.lang = "fr-CA"; recognition.interimResults = true; recognition.continuous = false; recognition.maxAlternatives = 1;
     transcriptRef.current = "";
     recognition.onresult = event => { transcriptRef.current = Array.from(event.results).map(result => result[0]?.transcript || "").join(" ").trim(); };
     recognition.onerror = event => { setListening(false); handsFreeRef.current = false; setError(event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access in Chrome settings." : "Voice input stopped. Please try again."); };
@@ -329,11 +329,11 @@ export default function App() {
       </section>
       {error&&<div className="minimal-error" role="alert">{error}</div>}
       <div aria-live="polite" style={{position:"absolute",width:1,height:1,padding:0,margin:-1,overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap",border:0}}>{messages[messages.length-1]?.content||""}</div>
-      <footer className="minimal-footer"><span>PRIVATE · ENGLISH · VOICE FIRST</span><button onClick={()=>setSettingsOpen(true)}>SETTINGS</button></footer>
+      <footer className="minimal-footer"><span>PRIVÉ · FRANÇAIS · VOICE FIRST</span><button onClick={()=>setSettingsOpen(true)}>SETTINGS</button></footer>
       {settingsOpen&&<div className="settings-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSettingsOpen(false);}}><section className="settings-panel" role="dialog" aria-modal="true" aria-label="JARVIS settings">
         <header className="settings-header"><div><span>JARVIS CONTROL</span><h2>Settings</h2></div><button onClick={()=>setSettingsOpen(false)} aria-label="Close">×</button></header>
         <nav className="settings-tabs"><button className={settingsTab==="general"?"selected":""} onClick={()=>setSettingsTab("general")}>General</button><button className={settingsTab==="providers"?"selected":""} onClick={()=>setSettingsTab("providers")}>AI keys</button><button className={settingsTab==="school"?"selected":""} onClick={()=>setSettingsTab("school")}>School</button><button className={settingsTab==="memory"?"selected":""} onClick={()=>setSettingsTab("memory")}>Memory</button></nav>
-        {settingsTab==="general"&&<div className="settings-content"><div className="setting-row"><div><strong>Voice replies</strong><small>Speak answers out loud</small></div><button className={voiceEnabled?"toggle on":"toggle"} onClick={()=>setVoiceEnabled(v=>!v)}>{voiceEnabled?"ON":"OFF"}</button></div><div className="setting-row"><div><strong>Language</strong><small>Assistant and speech</small></div><b>ENGLISH</b></div><div className="setting-row"><div><strong>Voice shortcut</strong><small>Start or stop hands-free listening</small></div><select aria-label="Voice shortcut" value={voiceShortcut} onChange={e=>updateVoiceShortcut(e.target.value)} style={{background:"#102a48",color:"#dff8ff",border:"1px solid #91b9d544",borderRadius:10,padding:"8px 10px",fontSize:10}}><option value="Alt+Space">Alt + Space</option><option value="Ctrl+Space">Ctrl + Space</option><option value="F8">F8</option></select></div><form className="settings-connect" onSubmit={e=>{e.preventDefault();void saveAccess();}}><input type="password" autoComplete="off" placeholder="Private access token" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)}/><button>{accessToken?(tokenDraft.trim()?"Update":"Sign out"):"Connect"}</button></form><button className="settings-secondary" onClick={newConversation}>New conversation</button></div>}
+        {settingsTab==="general"&&<div className="settings-content"><div className="setting-row"><div><strong>Voice replies</strong><small>Speak answers out loud</small></div><button className={voiceEnabled?"toggle on":"toggle"} onClick={()=>setVoiceEnabled(v=>!v)}>{voiceEnabled?"ON":"OFF"}</button></div><div className="setting-row"><div><strong>Language</strong><small>Assistant and speech</small></div><b>FRANÇAIS (CANADA)</b></div><div className="setting-row"><div><strong>Voice shortcut</strong><small>Start or stop hands-free listening</small></div><select aria-label="Voice shortcut" value={voiceShortcut} onChange={e=>updateVoiceShortcut(e.target.value)} style={{background:"#102a48",color:"#dff8ff",border:"1px solid #91b9d544",borderRadius:10,padding:"8px 10px",fontSize:10}}><option value="Alt+Space">Alt + Space</option><option value="Ctrl+Space">Ctrl + Space</option><option value="F8">F8</option></select></div><form className="settings-connect" onSubmit={e=>{e.preventDefault();void saveAccess();}}><input type="password" autoComplete="off" placeholder="Private access token" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)}/><button>{accessToken?(tokenDraft.trim()?"Update":"Sign out"):"Connect"}</button></form><button className="settings-secondary" onClick={newConversation}>New conversation</button></div>}
         {settingsTab==="providers"&&<div className="settings-content"><p className="settings-note">API keys stay encrypted on Cloudflare. Never paste secrets into chat or browser storage.</p>{[["Groq",health?.providers.groq],["Google Gemini",health?.providers.google],["PostgreSQL",health?.databaseConfigured]].map(([name,ok])=><div className="provider-row"><div><strong>{name}</strong><small>Cloud service</small></div><span className={ok?"provider-ready":"provider-missing"}>{ok?"CONNECTED":"NOT SET"}</span></div>)}<p className="settings-note">Add or rotate keys in Cloudflare → Workers & Pages → jarvis-personal → Settings → Variables and Secrets. Save as encrypted secrets. Free quotas apply.</p></div>}
         {settingsTab==="school"&&<div className="settings-content"><p className="settings-note">I only use school details you save. I never guess classes or due dates.</p><form className="school-mini-form" onSubmit={addTask}><input value={taskDraft} onChange={e=>setTaskDraft(e.target.value)} placeholder="Homework, exam or project"/><select value={taskKind} onChange={e=>setTaskKind(e.target.value)}><option>Homework</option><option>Exam</option><option>Quiz</option><option>Project</option><option>Study session</option></select><input value={taskSubject} onChange={e=>setTaskSubject(e.target.value)} placeholder="Subject / class"/><input type="datetime-local" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/><button disabled={!taskDraft.trim()||!accessToken}>Save school item</button></form><div className="settings-list">{openTasks.slice(0,10).map(t=><button className="settings-list-row" key={t.id} onClick={()=>void toggleTask(t)}><span>{t.title}<small>{t.description}</small></span><b>✓</b></button>)}</div></div>}
         {settingsTab==="memory"&&<div className="settings-content"><p className="settings-note">Server memory stays in PostgreSQL. Clearing cookies signs you out and removes local browser backup, not server memories. Export a copy regularly.</p><form className="memory-mini-form" onSubmit={addMemory}><select value={memoryCategory} onChange={e=>setMemoryCategory(e.target.value)}><option value="school">School / classes</option><option value="personal">Personal preference</option><option value="project">Project</option><option value="general">General</option></select><textarea value={memoryDraft} onChange={e=>setMemoryDraft(e.target.value)} placeholder="What should JARVIS remember?"/><button disabled={!memoryDraft.trim()||!accessToken}>Save memory</button></form>{memories.slice(0,12).map(m=><div className="memory-plain" key={m.id}><small>{m.category}</small>{m.content}</div>)}<button className="settings-secondary" onClick={exportMemory}>Download memory extract</button></div>}
