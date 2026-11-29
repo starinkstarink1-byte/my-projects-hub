@@ -1,0 +1,33 @@
+# JARVIS Cloud deployment
+
+## Current Cloudflare target
+
+- Worker name: jarvis-personal
+- Public entry point: https://jarvis-personal.starinkstarink1.workers.dev
+- Source repository: starinkstarink1-byte/my-projects-hub
+- Production branch during M1: jarvis/m1-cloud-runtime
+- Workspace root: projects/jarvis
+- Build: pnpm install --no-frozen-lockfile && pnpm --filter @jarvis/web build
+- Deploy: pnpm exec wrangler deploy
+- Static assets: apps/web/dist
+- Worker entrypoint: apps/api/src/cloudflare-worker.ts
+
+The Cloudflare GitHub app is restricted to the my-projects-hub repository. The worker.dev production and preview URLs are enabled.
+
+## Required encrypted runtime secrets
+
+- GROQ_API_KEY
+- GOOGLE_GEMINI_API_KEY
+- JARVIS_ACCESS_TOKEN
+
+The provider keys and owner access token are encrypted in Cloudflare. Never add them to this repository, CI logs, or browser bundles. The owner access token is entered in the app's private sign-in field and stored in the current tab's sessionStorage only.
+
+## Verification checklist
+
+- Check the Cloudflare build for the exact head commit.
+- Open /api/health and confirm provider readiness without exposing secrets.
+- Enter the owner access token in the app and send a short test message.
+- Confirm Groq is used first and Google Gemini is available as failover.
+- Check Cloudflare logs for errors without logging request bodies or secrets.
+
+This is the first hosted vertical slice, not the finished JARVIS product. PostgreSQL-backed memory, owner identity/session management, audit trail, approval workflows, durable scheduled jobs, and further integrations remain on the roadmap.
