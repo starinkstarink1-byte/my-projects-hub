@@ -4,4 +4,5 @@ Each project gets its own folder under this directory. Keep project-specific cod
 
 ## Active projects
 
+- [Project Hub](./project-hub/README.md) — multi-agent workspace centered on real-time collaboration and agent cursors.
 - [Ragdoll Hoops](./ragdoll-hoops/README.md) — chaotic 2-player physics basketball game.
