@@ -40,7 +40,7 @@ The game is a single-file Canvas prototype with two players, scoring, timer/over
 - Claude read-only review on that exact SHA found no blocking issue in scoring direction, rim grace, backboard collision, timer, or overtime. Manual real-basket validation remained open.
 - PR #1: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/1 (draft; do not merge yet).
 - New branch: `feature/ragdoll-shooting-modes`.
-- Current new branch HEAD at last update: `4dd0cde6bb4b4399be63b7536ee480cc23b91da7`.
+- Current new branch HEAD: `34fe08576e3428ec2ce166e8cbd03817d65c146b`.
 - PR #2: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/2 (draft).
 - Implemented 1P vs CPU and local 2P selection, ball possession, hold/release charge shots, a shot-power meter, shot arc/spin, close-range dunk attempt, and more expressive procedural articulated limb animation.
 - Fixed a critical free-ball initialization bug and a CPU charge-release bug.
