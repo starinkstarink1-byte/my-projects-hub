@@ -10,7 +10,7 @@
   },
   "vars": {
     "JARVIS_DEFAULT_PROVIDER": "groq",
-    "GROQ_MODEL": "llama-3.3-70b-versatile",
+    "GROQ_MODEL": "openai/gpt-oss-20b",
     "GOOGLE_GEMINI_MODEL": "gemini-2.5-flash"
   }
 }
