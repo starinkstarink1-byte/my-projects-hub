@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { JARVIS_SPEECH_LOCALE, selectEnglishVoice } from "./voice.js";
+import { JARVIS_SPEECH_LOCALE, selectEnglishUsVoice } from "./voice.js";
 
 describe("JARVIS English voice", () => {
   it("uses en-US and prefers an exact US voice", () => {
-    const voice = selectEnglishVoice([
+    const voice = selectEnglishUsVoice([
       { lang: "fr-CA", name: "French Canada" },
       { lang: "en-GB", name: "Google UK English" },
       { lang: "en-US", name: "Microsoft US English" }
@@ -12,15 +12,14 @@ describe("JARVIS English voice", () => {
     expect(voice?.lang).toBe("en-US");
   });
 
-  it("falls back only to another English voice when en-US is unavailable", () => {
-    const voice = selectEnglishVoice([
+  it("does not select another locale when en-US is unavailable", () => {
+    expect(selectEnglishUsVoice([
       { lang: "fr-CA", name: "French Canada" },
       { lang: "en-GB", name: "English UK" }
-    ]);
-    expect(voice?.lang).toBe("en-GB");
+    ])).toBeUndefined();
   });
 
   it("never selects a non-English voice", () => {
-    expect(selectEnglishVoice([{ lang: "fr-CA", name: "French Canada" }])).toBeUndefined();
+    expect(selectEnglishUsVoice([{ lang: "fr-CA", name: "French Canada" }])).toBeUndefined();
   });
 });
