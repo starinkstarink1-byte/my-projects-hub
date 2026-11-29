@@ -15,7 +15,7 @@ type RecognitionWindow = Window & { SpeechRecognition?: new () => Recognition; w
 
 const initialMessage: Message = {
   role: "assistant",
-  content: "Hello. I'm JARVIS. I'm ready to help you plan, learn, research, and get things done. Tap the microphone and talk to me, or type below.",
+  content: "Hello. I'm JARVIS. I'm ready to listen and help.",
   at: new Date().toISOString()
 };
 
@@ -24,7 +24,6 @@ export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [status, setStatus] = useState<"idle" | "thinking" | "error" | "speaking">("idle");
   const [error, setError] = useState("");
-  const [draft, setDraft] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [tokenDraft, setTokenDraft] = useState("");
   const [conversationId, setConversationId] = useState(() => localStorage.getItem("jarvis_conversation_id") || "");
@@ -38,9 +37,12 @@ export default function App() {
   const [memoryCategory, setMemoryCategory] = useState("school");
   const [listening, setListening] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [voiceShortcut, setVoiceShortcut] = useState<"Alt+Space" | "Ctrl+Space" | "F8">(() => {
+    const saved = localStorage.getItem("jarvis_voice_shortcut");
+    return saved === "Ctrl+Space" || saved === "F8" ? saved : "Alt+Space";
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"general" | "providers" | "school" | "memory">("general");
-  const logRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<Recognition | null>(null);
   const transcriptRef = useRef("");
   const handsFreeRef = useRef(false);
@@ -74,10 +76,6 @@ export default function App() {
     const timer = window.setInterval(() => void refreshHealth(), 15000);
     return () => window.clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [messages, status]);
 
   useEffect(() => {
     if (!accessToken) return;
@@ -128,7 +126,6 @@ export default function App() {
     if (!accessToken) { setError("Connect your private JARVIS access token first."); return; }
     const next = [...messages, { role: "user" as const, content, at: new Date().toISOString() }];
     setMessages(next);
-    setDraft("");
     setError("");
     setStatus("thinking");
     const controller = new AbortController();
@@ -166,8 +163,13 @@ export default function App() {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "en-US";
-    utterance.rate = 1.02;
-    utterance.pitch = 0.92;
+    utterance.rate = 0.98;
+    utterance.pitch = 0.86;
+    const voices = window.speechSynthesis.getVoices();
+    const classicVoice = voices.find(voice => /^en/i.test(voice.lang) && /google uk english male|microsoft david|david|daniel|guy|thomas/i.test(voice.name))
+      || voices.find(voice => voice.lang.toLowerCase() === "en-us")
+      || voices.find(voice => voice.lang.toLowerCase().startsWith("en"));
+    if (classicVoice) utterance.voice = classicVoice;
     utterance.onstart = () => setStatus("speaking");
     utterance.onend = () => { setStatus("idle"); if (handsFreeRef.current) window.setTimeout(() => startListening(), 250); };
     utterance.onerror = () => {
@@ -183,7 +185,7 @@ export default function App() {
     const recognition = new SpeechRecognitionCtor();
     recognition.lang = "en-US"; recognition.interimResults = true; recognition.continuous = false; recognition.maxAlternatives = 1;
     transcriptRef.current = "";
-    recognition.onresult = event => { transcriptRef.current = Array.from(event.results).map(result => result[0]?.transcript || "").join(" ").trim(); setDraft(transcriptRef.current); };
+    recognition.onresult = event => { transcriptRef.current = Array.from(event.results).map(result => result[0]?.transcript || "").join(" ").trim(); };
     recognition.onerror = event => { setListening(false); handsFreeRef.current = false; setError(event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access in Chrome settings." : "Voice input stopped. Please try again."); };
     recognition.onend = () => { setListening(false); const transcript = transcriptRef.current; if (transcript) void sendText(transcript, true); else if (handsFreeRef.current) window.setTimeout(() => startListening(), 350); };
     recognitionRef.current = recognition; setListening(true);
@@ -191,12 +193,44 @@ export default function App() {
   }
 
   function toggleVoice() {
+    if (status === "thinking") return;
+    if (status === "speaking") {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      handsFreeRef.current = true;
+      setStatus("idle");
+      window.setTimeout(() => startListening(), 180);
+      return;
+    }
     if (listening) { handsFreeRef.current = false; recognitionRef.current?.stop(); setListening(false); return; }
     if (!accessToken) { setError("Connect your private JARVIS workspace before starting a voice session."); return; }
     const SpeechRecognitionCtor = (window as RecognitionWindow).SpeechRecognition || (window as RecognitionWindow).webkitSpeechRecognition;
     if (!SpeechRecognitionCtor) { setError("Live speech recognition is not available in this browser. Try Chrome, or use the text box."); return; }
     setError(""); handsFreeRef.current = true; startListening();
   }
+
+  function updateVoiceShortcut(value: string) {
+    const next: "Alt+Space" | "Ctrl+Space" | "F8" = value === "Ctrl+Space" || value === "F8" ? value : "Alt+Space";
+    setVoiceShortcut(next);
+    localStorage.setItem("jarvis_voice_shortcut", next);
+  }
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable='true']")) return;
+      const matches = voiceShortcut === "Alt+Space"
+        ? event.altKey && !event.ctrlKey && !event.metaKey && event.code === "Space"
+        : voiceShortcut === "Ctrl+Space"
+          ? event.ctrlKey && !event.altKey && !event.metaKey && event.code === "Space"
+          : event.code === "F8";
+      if (!matches) return;
+      event.preventDefault();
+      toggleVoice();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [voiceShortcut, listening, accessToken, status]);
 
   function stopSpeaking() {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -279,21 +313,28 @@ export default function App() {
       <header className="minimal-topbar"><div className="wordmark"><span className="wordmark-icon">J</span>JARVIS</div><div className="topbar-right"><span className="connection-state"><i className={health ? "state-dot online" : "state-dot"}/>{health ? "ONLINE" : "CONNECTING"}</span><button className="settings-trigger" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button></div></header>
       {!accessToken && <form className="connect-strip" onSubmit={e=>{e.preventDefault();void saveAccess();}}><span>Connect private workspace</span><input type="password" autoComplete="off" placeholder="Access token" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)}/><button disabled={!tokenDraft.trim()}>Connect</button></form>}
       <section className="live-assistant">
-        <div className={"orb-universe "+(status==="thinking"?"is-thinking ":"")+(listening?"is-listening ":"")+(status==="speaking"?"is-speaking":"")}>
+        <div
+          className={"orb-universe "+(status==="thinking"?"is-thinking ":"")+(listening?"is-listening ":"")+(status==="speaking"?"is-speaking":"")}
+          role="button"
+          tabIndex={0}
+          aria-label={listening ? "Stop listening" : status === "speaking" ? "Interrupt JARVIS and listen" : "Talk to JARVIS"}
+          aria-pressed={listening}
+          onClick={toggleVoice}
+          onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggleVoice();}}}
+          style={{cursor:"pointer"}}
+        >
           <div className="orb-halo halo-one"/><div className="orb-halo halo-two"/><div className="orb-ring ring-one"/><div className="orb-ring ring-two"/><div className="orb-ring ring-three"/>
           <div className="orb-body"><div className="orb-depth"/><div className="orb-cloud cloud-one"/><div className="orb-cloud cloud-two"/><div className="orb-light light-one"/><div className="orb-light light-two"/><div className="orb-light light-three"/><div className="orb-filament filament-one"/><div className="orb-filament filament-two"/><div className="orb-filament filament-three"/><div className="orb-heart"/><div className="orb-glint"/><i className="orb-star star-one"/><i className="orb-star star-two"/><i className="orb-star star-three"/></div>
         </div>
-        <div className="assistant-status"><span className="assistant-eyebrow">YOUR PERSONAL ASSISTANT</span><h1>{listening?"I'm listening":status==="thinking"?"Thinking":status==="speaking"?"Speaking":"I'm here."}</h1><p>{listening?"Speak naturally. I'm listening.":status==="thinking"?"Give me a moment.":status==="speaking"?"Here's what I found.":"What would you like to do today?"}</p><div className="activity-line"><i className={listening||status!=="idle"?"state-dot active":"state-dot online"}/>{listening?"LIVE VOICE SESSION":status==="thinking"?"PROCESSING":status==="speaking"?"VOICE RESPONSE":"READY"}</div></div>
-        <div className="live-controls"><button type="button" className={"main-mic "+(listening?"recording":"")} onClick={toggleVoice} aria-label={listening?"Stop listening":"Talk to JARVIS"}>{listening?"Ⅱ":"⌁"}</button>{status==="speaking"&&<button className="stop-voice" onClick={stopSpeaking}>Stop voice</button>}<span>{listening?"Tap to end session":"Tap to talk hands-free"}</span></div>
+        <div className="assistant-status"><span className="assistant-eyebrow">YOUR PERSONAL ASSISTANT</span><h1>{listening?"I'm listening":status==="thinking"?"Thinking":status==="speaking"?"Speaking":status==="error"?"Connection issue":"I'm here."}</h1><p>{listening?"Speak naturally. I'm listening.":status==="thinking"?"Give me a moment.":status==="speaking"?"Here's what I found.":status==="error"?"Let's try again.":"Tap the orb or press " + voiceShortcut.replace("+"," + ") + "."}</p><div className="activity-line"><i className={listening||status!=="idle"?"state-dot active":"state-dot online"}/>{listening?"LIVE VOICE SESSION":status==="thinking"?"PROCESSING":status==="speaking"?"VOICE RESPONSE":status==="error"?"NEEDS ATTENTION":"READY"}</div></div>
       </section>
-      <section className="minimal-input"><form onSubmit={e=>{e.preventDefault();void sendText(draft,voiceEnabled);}}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Or type to JARVIS…" aria-label="Type to JARVIS"/><button disabled={!draft.trim()||status==="thinking"} aria-label="Send">↗</button></form></section>
       {error&&<div className="minimal-error" role="alert">{error}</div>}
-      <section className="response-stage" aria-live="polite">{messages.slice(-4).map((m,i)=><div className={"response-line "+m.role} key={m.at+i}><span>{m.role==="assistant"?"JARVIS":"YOU"}</span><p><MessageContent content={m.content}/></p></div>)}{status==="thinking"&&<div className="response-thinking"><i/><i/><i/> JARVIS is thinking</div>}</section>
+      <div aria-live="polite" style={{position:"absolute",width:1,height:1,padding:0,margin:-1,overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap",border:0}}>{messages[messages.length-1]?.content||""}</div>
       <footer className="minimal-footer"><span>PRIVATE · ENGLISH · VOICE FIRST</span><button onClick={()=>setSettingsOpen(true)}>SETTINGS</button></footer>
       {settingsOpen&&<div className="settings-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSettingsOpen(false);}}><section className="settings-panel" role="dialog" aria-modal="true" aria-label="JARVIS settings">
         <header className="settings-header"><div><span>JARVIS CONTROL</span><h2>Settings</h2></div><button onClick={()=>setSettingsOpen(false)} aria-label="Close">×</button></header>
         <nav className="settings-tabs"><button className={settingsTab==="general"?"selected":""} onClick={()=>setSettingsTab("general")}>General</button><button className={settingsTab==="providers"?"selected":""} onClick={()=>setSettingsTab("providers")}>AI keys</button><button className={settingsTab==="school"?"selected":""} onClick={()=>setSettingsTab("school")}>School</button><button className={settingsTab==="memory"?"selected":""} onClick={()=>setSettingsTab("memory")}>Memory</button></nav>
-        {settingsTab==="general"&&<div className="settings-content"><div className="setting-row"><div><strong>Voice replies</strong><small>Speak answers out loud</small></div><button className={voiceEnabled?"toggle on":"toggle"} onClick={()=>setVoiceEnabled(v=>!v)}>{voiceEnabled?"ON":"OFF"}</button></div><div className="setting-row"><div><strong>Language</strong><small>Assistant and speech</small></div><b>ENGLISH</b></div><form className="settings-connect" onSubmit={e=>{e.preventDefault();void saveAccess();}}><input type="password" autoComplete="off" placeholder="Private access token" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)}/><button>{accessToken?(tokenDraft.trim()?"Update":"Sign out"):"Connect"}</button></form><button className="settings-secondary" onClick={newConversation}>New conversation</button></div>}
+        {settingsTab==="general"&&<div className="settings-content"><div className="setting-row"><div><strong>Voice replies</strong><small>Speak answers out loud</small></div><button className={voiceEnabled?"toggle on":"toggle"} onClick={()=>setVoiceEnabled(v=>!v)}>{voiceEnabled?"ON":"OFF"}</button></div><div className="setting-row"><div><strong>Language</strong><small>Assistant and speech</small></div><b>ENGLISH</b></div><div className="setting-row"><div><strong>Voice shortcut</strong><small>Start or stop hands-free listening</small></div><select aria-label="Voice shortcut" value={voiceShortcut} onChange={e=>updateVoiceShortcut(e.target.value)} style={{background:"#102a48",color:"#dff8ff",border:"1px solid #91b9d544",borderRadius:10,padding:"8px 10px",fontSize:10}}><option value="Alt+Space">Alt + Space</option><option value="Ctrl+Space">Ctrl + Space</option><option value="F8">F8</option></select></div><form className="settings-connect" onSubmit={e=>{e.preventDefault();void saveAccess();}}><input type="password" autoComplete="off" placeholder="Private access token" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)}/><button>{accessToken?(tokenDraft.trim()?"Update":"Sign out"):"Connect"}</button></form><button className="settings-secondary" onClick={newConversation}>New conversation</button></div>}
         {settingsTab==="providers"&&<div className="settings-content"><p className="settings-note">API keys stay encrypted on Cloudflare. Never paste secrets into chat or browser storage.</p>{[["Groq",health?.providers.groq],["Google Gemini",health?.providers.google],["PostgreSQL",health?.databaseConfigured]].map(([name,ok])=><div className="provider-row"><div><strong>{name}</strong><small>Cloud service</small></div><span className={ok?"provider-ready":"provider-missing"}>{ok?"CONNECTED":"NOT SET"}</span></div>)}<p className="settings-note">Add or rotate keys in Cloudflare → Workers & Pages → jarvis-personal → Settings → Variables and Secrets. Save as encrypted secrets. Free quotas apply.</p></div>}
         {settingsTab==="school"&&<div className="settings-content"><p className="settings-note">I only use school details you save. I never guess classes or due dates.</p><form className="school-mini-form" onSubmit={addTask}><input value={taskDraft} onChange={e=>setTaskDraft(e.target.value)} placeholder="Homework, exam or project"/><select value={taskKind} onChange={e=>setTaskKind(e.target.value)}><option>Homework</option><option>Exam</option><option>Quiz</option><option>Project</option><option>Study session</option></select><input value={taskSubject} onChange={e=>setTaskSubject(e.target.value)} placeholder="Subject / class"/><input type="datetime-local" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/><button disabled={!taskDraft.trim()||!accessToken}>Save school item</button></form><div className="settings-list">{openTasks.slice(0,10).map(t=><button className="settings-list-row" key={t.id} onClick={()=>void toggleTask(t)}><span>{t.title}<small>{t.description}</small></span><b>✓</b></button>)}</div></div>}
         {settingsTab==="memory"&&<div className="settings-content"><p className="settings-note">Server memory stays in PostgreSQL. Clearing cookies signs you out and removes local browser backup, not server memories. Export a copy regularly.</p><form className="memory-mini-form" onSubmit={addMemory}><select value={memoryCategory} onChange={e=>setMemoryCategory(e.target.value)}><option value="school">School / classes</option><option value="personal">Personal preference</option><option value="project">Project</option><option value="general">General</option></select><textarea value={memoryDraft} onChange={e=>setMemoryDraft(e.target.value)} placeholder="What should JARVIS remember?"/><button disabled={!memoryDraft.trim()||!accessToken}>Save memory</button></form>{memories.slice(0,12).map(m=><div className="memory-plain" key={m.id}><small>{m.category}</small>{m.content}</div>)}<button className="settings-secondary" onClick={exportMemory}>Download memory extract</button></div>}
@@ -303,12 +344,3 @@ export default function App() {
 
 }
 
-function MessageContent({ content }: { content: string }) {
-  const parts = content.split(/(https?:\/\/[^\s]+)/g);
-  return <>{parts.map((part, index) => {
-    if (!/^https?:\/\//i.test(part)) return part;
-    const url = part.replace(/[),.;]+$/, "");
-    const suffix = part.slice(url.length);
-    return <><a key={index} href={url} target="_blank" rel="noreferrer">{url}</a>{suffix}</>;
-  })}</>;
-}
