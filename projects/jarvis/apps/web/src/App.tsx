@@ -5,7 +5,7 @@ type Health = { status: string; databaseConfigured: boolean; providers: { groq: 
 type Task = { id: string; title: string; description: string; status: string; dueAt?: string | null };
 type Memory = { id: string; category: string; content: string; importance: number };
 type Recognition = {
-  lang: string; interimResults: boolean; maxAlternatives: number;
+  lang: string; interimResults: boolean; maxAlternatives: number; continuous: boolean;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
@@ -43,6 +43,7 @@ export default function App() {
   const logRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<Recognition | null>(null);
   const transcriptRef = useRef("");
+  const handsFreeRef = useRef(false);
 
   async function refreshHealth() {
     try {
@@ -160,43 +161,35 @@ export default function App() {
     utterance.rate = 1.02;
     utterance.pitch = 0.92;
     utterance.onstart = () => setStatus("speaking");
-    utterance.onend = () => setStatus("idle");
+    utterance.onend = () => { setStatus("idle"); if (handsFreeRef.current) window.setTimeout(() => startListening(), 250); };
     utterance.onerror = () => setStatus("idle");
     window.speechSynthesis.speak(utterance);
   }
 
-  function toggleVoice() {
-    if (listening) { recognitionRef.current?.stop(); setListening(false); return; }
+  function startListening() {
     const SpeechRecognitionCtor = (window as RecognitionWindow).SpeechRecognition || (window as RecognitionWindow).webkitSpeechRecognition;
-    if (!SpeechRecognitionCtor) { setError("Live speech recognition isn't available in this browser. Try Chrome, or use the text box."); return; }
-    if (!accessToken) { setError("Connect your private JARVIS access token before starting a voice session."); return; }
-    setError("");
-    transcriptRef.current = "";
+    if (!SpeechRecognitionCtor || !handsFreeRef.current || !accessToken) return;
     const recognition = new SpeechRecognitionCtor();
-    recognition.lang = "en-US";
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = event => {
-      transcriptRef.current = Array.from(event.results).map(result => result[0]?.transcript || "").join(" ").trim();
-      setDraft(transcriptRef.current);
-    };
-    recognition.onerror = event => {
-      setListening(false);
-      setError(event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access in Chrome settings." : "Voice input stopped. Please try again.");
-    };
-    recognition.onend = () => {
-      setListening(false);
-      const transcript = transcriptRef.current;
-      if (transcript) void sendText(transcript, true);
-    };
-    recognitionRef.current = recognition;
-    setListening(true);
-    try { recognition.start(); } catch { setListening(false); setError("The microphone couldn't start. Try again."); }
+    recognition.lang = "en-US"; recognition.interimResults = true; recognition.continuous = false; recognition.maxAlternatives = 1;
+    transcriptRef.current = "";
+    recognition.onresult = event => { transcriptRef.current = Array.from(event.results).map(result => result[0]?.transcript || "").join(" ").trim(); setDraft(transcriptRef.current); };
+    recognition.onerror = event => { setListening(false); handsFreeRef.current = false; setError(event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access in Chrome settings." : "Voice input stopped. Please try again."); };
+    recognition.onend = () => { setListening(false); const transcript = transcriptRef.current; if (transcript) void sendText(transcript, true); else if (handsFreeRef.current) window.setTimeout(() => startListening(), 350); };
+    recognitionRef.current = recognition; setListening(true);
+    try { recognition.start(); } catch { setListening(false); handsFreeRef.current = false; setError("The microphone could not start. Try again."); }
+  }
+
+  function toggleVoice() {
+    if (listening) { handsFreeRef.current = false; recognitionRef.current?.stop(); setListening(false); return; }
+    if (!accessToken) { setError("Connect your private JARVIS workspace before starting a voice session."); return; }
+    const SpeechRecognitionCtor = (window as RecognitionWindow).SpeechRecognition || (window as RecognitionWindow).webkitSpeechRecognition;
+    if (!SpeechRecognitionCtor) { setError("Live speech recognition is not available in this browser. Try Chrome, or use the text box."); return; }
+    setError(""); handsFreeRef.current = true; startListening();
   }
 
   function stopSpeaking() {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    setStatus("idle");
+    handsFreeRef.current = false; recognitionRef.current?.stop(); setListening(false); setStatus("idle");
   }
 
   async function addTask(event: FormEvent<HTMLFormElement>) {
