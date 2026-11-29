@@ -56,7 +56,8 @@ export default function App() {
         if (conversationResponse.ok) {
           const data = await conversationResponse.json() as { conversations?: Array<{ id: string }> };
           let selectedId = conversationId;
-          if (!selectedId && data.conversations?.length) selectedId = data.conversations[0].id;
+          const latestConversation = data.conversations?.[0];
+          if (!selectedId && latestConversation) selectedId = latestConversation.id;
           if (selectedId) {
             const messageResponse = await fetch("/api/conversations/" + selectedId + "/messages", { headers });
             if (messageResponse.ok) {
