@@ -33,7 +33,9 @@ The game currently lives in a single `index.html` with inline CSS and JavaScript
 
 - Branch: [feature/hoop-physics-scoring](https://github.com/starinkstarink1-byte/ragdoll-hoops/tree/feature/hoop-physics-scoring)
 - Initial implementation: backboard and rim-end collisions; scoring only on a downward crossing through the narrow opening.
-- Latest commit: `5a7478db479aac0f1b58284f31364aa716ac37ea`.
+- Latest commit: `dd730aecfaf4a3b8796ddbec4925e73f95d236fd`.
 - ChatGPT is implementing; Claude (Haiku 5.5 Low) is reviewing the branch read-only.
-- Not yet verified in a real browser. Syntax/runtime and gameplay tests remain outstanding.
-- Next: incorporate review findings, run checks, then open a PR for review before merging.
+- Claude completed three read-only reviews; latest review found no blocking logic issue in rim-contact grace handling or timer cleanup.
+- Draft PR: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/1
+- Not yet verified in a real browser. Syntax/runtime and gameplay tests remain outstanding; do not merge until they pass.
+- Next: run syntax and headless physics checks, then manually verify desktop and mobile gameplay.
