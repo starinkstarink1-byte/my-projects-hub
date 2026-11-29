@@ -1,0 +1,3 @@
+packages:
+  - "projects/jarvis/apps/*"
+  - "projects/jarvis/packages/*"
