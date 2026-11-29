@@ -68,7 +68,7 @@ export function createJarvisServer({
       }
 
       if (req.method === "POST" && url.pathname === "/api/chat") {
-        if (accessToken && req.headers.authorization !== \`Bearer \${accessToken}\`) {
+        if (accessToken && req.headers.authorization !== `Bearer ${accessToken}`) {
           return json(res, 401, { error: "unauthorized", message: "Authentification JARVIS requise." });
         }
 
@@ -101,7 +101,7 @@ export function createJarvisServer({
             method: "POST",
             headers: {
               "content-type": "application/json",
-              authorization: \`Bearer \${apiKey}\`,
+              authorization: `Bearer ${apiKey}`,
             },
             body: JSON.stringify({
               model,
@@ -160,6 +160,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const host = process.env.JARVIS_HOST || "127.0.0.1";
   const port = Number(process.env.PORT || process.env.JARVIS_PORT || 8787);
   server.listen(port, host, () => {
-    console.log(\`JARVIS API listening on http://\${host}:\${port}\`);
+    console.log(`JARVIS API listening on http://${host}:${port}`);
   });
 }
