@@ -38,7 +38,11 @@ describe("Cloudflare edge runtime", () => {
     expect(session.status).toBe(200);
     expect(await session.json()).toEqual({ authenticated: true });
 
-    const tamperedValue = cookie.endsWith("a") ? cookie.slice(0, -1) + "b" : cookie.slice(0, -1) + "a";
+    const [cookieName, sessionValue] = cookie.split("=");
+    const [version, expiresText, nonce, signature] = (sessionValue || "").split(".");
+    if (!cookieName || !version || !expiresText || !nonce || !signature) throw new Error("The session cookie was malformed.");
+    const tamperedSignature = (signature[0] === "A" ? "B" : "A") + signature.slice(1);
+    const tamperedValue = `${cookieName}=${version}.${expiresText}.${nonce}.${tamperedSignature}`;
     const tampered = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { headers: { cookie: tamperedValue } }), env);
     expect(tampered.status).toBe(401);
 
