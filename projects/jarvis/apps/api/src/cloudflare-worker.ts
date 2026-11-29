@@ -196,7 +196,7 @@ export async function handleJarvisRequest(request: Request, env: Env, fetcher: t
         const schoolTasks = await db.select().from(tasks).where(eq(tasks.ownerId, "owner")).orderBy(desc(tasks.dueAt)).limit(50);
         const schoolContext = [
           ...schoolMemories.map(item => "- MEMORY [" + item.category + "]: " + item.content),
-          ...schoolTasks.filter(item => item.status !== "done" && item.status !== "cancelled").map(item => "- " + item.status.toUpperCase() + " | " + item.title + " | " + item.description + " | due: " + (item.dueAt ? item.dueAt.toISOString() : "not set"))
+          ...schoolTasks.filter(item => item.status !== "done" && item.status !== "cancelled" && /^(homework|exam|quiz|project|study session)(\\s*\\||$)/i.test(item.description)).map(item => "- " + item.status.toUpperCase() + " | " + item.title + " | " + item.description + " | due: " + (item.dueAt ? item.dueAt.toISOString() : "not set"))
         ].join("\n");
         const result = await generate(history, env, fetcher, memoryContext, schoolContext);
         await db.insert(messageRows).values({
