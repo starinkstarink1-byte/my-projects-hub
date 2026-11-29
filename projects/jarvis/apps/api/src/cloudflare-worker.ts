@@ -60,6 +60,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
   const orderedProviders = researchIntent ? [...providers].sort((left, right) => left.provider === "google" ? -1 : right.provider === "google" ? 1 : 0) : providers;
   if (!providers.length) throw Object.assign(new Error("No AI provider is configured on the server."), { statusCode: 503 });
   let lastStatus = 503;
+  let searchFailureStatus: number | null = null;
   for (const provider of orderedProviders) {
     const controller = new AbortController();
     let rejectTimeout: (reason?: unknown) => void = () => {};
