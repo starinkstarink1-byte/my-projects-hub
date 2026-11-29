@@ -69,7 +69,7 @@ describe("Cloudflare edge runtime", () => {
         }]
       }), { status: 200 });
     });
-    expect(requestedTools).toEqual([{ google_search: {} }]);
+    expect(requestedTools).toEqual([{ googleSearch: {} }]);
     expect(result.provider).toBe("google");
     expect(result.answer).toContain("Example report");
     expect(result.answer).toContain("https://example.com/report");
