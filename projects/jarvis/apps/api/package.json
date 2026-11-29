@@ -1,0 +1,19 @@
+{
+  "name": "@jarvis/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@jarvis/config": "workspace:*",
+    "@jarvis/contracts": "workspace:*",
+    "@jarvis/db": "workspace:*",
+    "fastify": "^5.6.2"
+  },
+  "devDependencies": { "@types/node": "^22.19.1", "typescript": "workspace:*", "tsx": "workspace:*" }
+}
