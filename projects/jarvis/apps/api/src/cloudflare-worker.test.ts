@@ -19,6 +19,23 @@ describe("Cloudflare edge runtime", () => {
     expect(response.status).toBe(503);
   });
 
+  it("creates a persistent HttpOnly owner session cookie", async () => {
+    const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret" } as unknown as Env;
+    const login = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", {
+      method: "POST", headers: { authorization: "Bearer owner-secret" }
+    }), env);
+    expect(login.status).toBe(200);
+    const setCookie = login.headers.get("set-cookie") || "";
+    expect(setCookie).toContain("HttpOnly");
+    expect(setCookie).toContain("Secure");
+    expect(setCookie).toContain("SameSite=Lax");
+    const cookie = setCookie.split(";")[0];
+    const session = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { headers: { cookie } }), env);
+    expect(session.status).toBe(200);
+    expect(await session.json()).toEqual({ authenticated: true });
+    const logout = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { method: "DELETE", headers: { cookie } }), env);
+    expect(logout.headers.get("set-cookie")).toContain("Max-Age=0");
+  });
   it("rejects incorrect access tokens before database access", async () => {
     const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret" } as unknown as Env;
     const response = await handleJarvisRequest(new Request("https://jarvis.test/api/chat", { method: "POST", headers: { authorization: "Bearer wrong" }, body: "{}" }), env);
