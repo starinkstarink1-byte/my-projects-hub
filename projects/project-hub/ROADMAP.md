@@ -6,16 +6,17 @@
 - [x] Define one stable cursor identity per agent.
 - [x] Define truthful persistent agent lifecycle and stop conditions.
 - [x] Define event contract and modular architecture.
-- [ ] Inspect existing repository conventions and preserve existing projects/templates.
-- [ ] Select and scaffold the concrete app stack after repository inspection.
+- [x] Inspect repository conventions and preserve existing projects/templates.
+- [x] Add dependency-free desktop UI shell preview under app/.
 
 ## Phase 1 — Real collaborative workspace
 
-- [ ] Desktop-first application shell and project switcher.
-- [ ] Editor with user presence and stable agent cursor decorations.
-- [ ] Realtime event transport and activity timeline.
+- [ ] Connect the UI to live GitHub-backed project files.
+- [ ] Replace static preview content with a real editor.
+- [ ] Add user presence and stable agent cursor decorations.
+- [ ] Add realtime event transport and durable activity timeline.
 - [ ] Agent rail with honest online/working/idle/blocked states.
-- [ ] Local demo agent that emits real events from actual editor operations.
+- [ ] Local agent runtime that emits events from actual editor operations.
 - [ ] Tests proving cursor events map to actual selections and expire on disconnect.
 
 ## Phase 2 — Durable project and task system
@@ -51,3 +52,5 @@
 ## Release gates
 
 Do not call a phase complete until tests pass and the user can verify it in a desktop browser. Do not merge unfinished work to the default branch.
+
+The current app directory is a UI foundation preview only. It does not yet connect real agents, GitHub files, or a realtime gateway.
