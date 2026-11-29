@@ -70,12 +70,12 @@ The game is a single-file browser game (`index.html`) with:
 
 - Branch: [feature/br-controls-pixel-ragdoll](https://github.com/starinkstarink1-byte/ragdoll-hoops/tree/feature/br-controls-pixel-ragdoll)
 - Draft PR: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/4
-- Current head: `62df857ed9bc3cac74764ddf23b19cd0d1536058`.
+- Current head: `0b0deab49199ef26063a703f8aed85d5465b4607`.
 - Replaced directional movement with one shared team key: W for Blue and Up Arrow for Red. Each key makes both teammates jump/swing; releasing throws if the team has possession.
 - Expanded the game to two players per side and changed the canvas to low-resolution nearest-neighbor rendering for a pixelated look.
 - Replaced shot-power charging with a moving timing cursor and a green perfect-release window inspired by NBA 2K.
 - Added contextual steals on contact during a jump and close-range dunk releases.
-- GitHub Actions run #72 passed the 26-test regression suite.
+- GitHub Actions run #72 passed all 26 regression tests; run #73 on the latest pixel-sprite head has passed the test step and is still completing.
 - Claude Haiku 5.5 Low read-only review requested; response pending.
 - Browser manual acceptance is blocked because the requested Browser.lol session was stopped by the app/person. Do not create a replacement session unless the user explicitly authorizes it.
 - Important follow-ups: tune exact Basket Random timing/arm swing, replace procedural limbs with articulated ragdoll constraints, test real gameplay/steals/dunks, then add tournament modes.
