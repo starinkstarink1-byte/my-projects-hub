@@ -146,7 +146,10 @@ export default function App() {
       setMessages(current => [...current, { role: "assistant", content: data.answer!, at: new Date().toISOString() }]);
       setHealth(current => current ? { ...current, selectedProvider: data.provider || current.selectedProvider } : current);
       if (speakReply && voiceEnabled) speak(data.answer);
-      else setStatus("idle");
+      else {
+        setStatus("idle");
+        if (speakReply && handsFreeRef.current) window.setTimeout(() => startListening(), 250);
+      }
     } catch (cause) {
       setError(cause instanceof Error && cause.name === "AbortError" ? "JARVIS took longer than 45 seconds to respond. Try again." : cause instanceof Error ? cause.message : "Unknown error.");
       setStatus("error");
@@ -154,7 +157,12 @@ export default function App() {
   }
 
   function speak(text: string) {
-    if (!("speechSynthesis" in window)) { setError("Speech playback isn't supported in this browser."); setStatus("idle"); return; }
+    if (!("speechSynthesis" in window)) {
+      setError("Speech playback is not supported in this browser.");
+      setStatus("idle");
+      if (handsFreeRef.current) window.setTimeout(() => startListening(), 250);
+      return;
+    }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "en-US";
@@ -162,7 +170,10 @@ export default function App() {
     utterance.pitch = 0.92;
     utterance.onstart = () => setStatus("speaking");
     utterance.onend = () => { setStatus("idle"); if (handsFreeRef.current) window.setTimeout(() => startListening(), 250); };
-    utterance.onerror = () => setStatus("idle");
+    utterance.onerror = () => {
+      setStatus("idle");
+      if (handsFreeRef.current) window.setTimeout(() => startListening(), 250);
+    };
     window.speechSynthesis.speak(utterance);
   }
 
