@@ -4,41 +4,48 @@
 
 **Primary repository:** https://github.com/starinkstarink1-byte/ragdoll-hoops
 
-**Goal:** A chaotic, playable 2-player physics basketball game inspired by Basket Random, for Chrome on desktop and mobile.
+**Goal:** A polished desktop arcade basketball game with chaotic ragdoll-style characters, accurate hoop scoring, charge shots, dunks, and 1P/2P modes.
+
+## Platform scope
+
+- Target desktop PC browsers: Chrome, Edge, Firefox.
+- Keyboard is the supported input method.
+- Mobile, touch controls, and mobile-device testing are out of scope.
 
 ## Collaboration rules
 
 - The primary source of truth for game code remains the linked primary repository above.
-- ChatGPT and Claude should inspect the latest `main` branch before proposing or making changes.
-- Work in small milestones; test the game after each milestone.
-- Avoid editing the same files simultaneously. Use separate branches or pull requests for parallel work.
-- Record decisions, completed milestones, known bugs, and next tasks in this hub.
+- Inspect the latest repository state and this handoff before each task.
+- Work in small milestones on feature branches; never edit `main` directly.
+- Keep ChatGPT implementation and Claude read-only review separate; do not edit files Claude is currently reviewing.
+- Record decisions, completed milestones, test results, known bugs, and next tasks here.
 - Never claim a feature is tested unless it was actually run and checked.
+- Prefer the fastest suitable model to minimize latency and token use.
 
 ## Current baseline
 
-The game currently lives in a single `index.html` with inline CSS and JavaScript. It has two keyboard-controlled players, a ball, simple physics, scoring to five, a 60-second timer/overtime, and basic mobile jump buttons. The ragdoll effect and hoop collision are still simplified.
+The game is a single-file Canvas prototype with two players, scoring, timer/overtime, a ball, and rim/backboard collision. The latest gameplay branch adds a solo CPU mode, charge-and-release shooting, dunk attempts, and more expressive procedural ragdoll-style animation. This is not yet a full joint-simulated active ragdoll.
 
-## Next priorities
+## Milestones
 
-1. Improve real ball/hoop collision and reliable scoring.
-2. Improve ragdoll movement and collision feel.
-3. Add a polished start/pause/restart flow and sound options.
-4. Add a solo mode with a simple CPU opponent.
-5. Improve mobile controls and responsive layout.
-6. Split code into maintainable files only when it benefits iteration; preserve easy browser play.
+1. Hoop collision and reliable scoring — implemented on `feature/hoop-physics-scoring`; PR #1 remains draft pending manual scoring acceptance.
+2. Shooting and game modes — in progress on `feature/ragdoll-shooting-modes`; PR #2 remains draft.
+3. Upgrade procedural character motion to physically articulated ragdoll joints, with impact limp/recovery.
+4. Gameplay polish: shot feedback, dunk hit-stop, crowd/background effects, sound and pause/restart.
+5. Final browser acceptance and release.
 
+## Current work session — 2026-11-29
 
-## Current work session — 2026-11-28
-
-- Branch: [feature/hoop-physics-scoring](https://github.com/starinkstarink1-byte/ragdoll-hoops/tree/feature/hoop-physics-scoring)
-- Initial implementation: backboard and rim-end collisions; scoring only on a downward crossing through the narrow opening.
-- Latest game branch commit: `be14a141cb35b6a1f129c2c91e22b5604c4940a3`.
-- ChatGPT is implementing; Claude (Haiku 5.5 Low) is reviewing the branch read-only.
-- Claude completed three read-only reviews; latest review found no blocking logic issue in rim-contact grace handling or timer cleanup.
-- Draft PR: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/1
-- Added `tests/scoring.test.mjs` with Node's built-in test runner and eight checks: script parsing, clean downward score, upward no-score, rim graze, one-step rim grace, backboard bounce, duplicate-score guard, and restart timer cleanup.
-- Added `.github/workflows/game-checks.yml` to run `node --test tests/scoring.test.mjs` on PRs and feature-branch pushes. The latest game commit currently has no reported workflow runs or commit statuses; tests have **not** been confirmed as executed. Do not describe CI as passing.
-- Chrome desktop smoke check: game page loaded, start flow worked, canvas rendered and the match timer advanced. No complete scoring/gameplay pass yet.
-- Chrome mobile smoke check: page loaded and touch controls appeared; the emulated 390px session showed right-edge clipping, so responsive layout and both touch controls still need a reliable device-viewport check.
-- Keep PR #1 in draft and unmerged. Next: get the automated suite executing and passing, fix any failures, then complete manual desktop/mobile scoring and control checks.
+- Scoring branch HEAD: `a835e1d35cf38f0d71a4e72cd1431a7d7a157254`.
+- Claude read-only review on that exact SHA found no blocking issue in scoring direction, rim grace, backboard collision, timer, or overtime. Manual real-basket validation remained open.
+- PR #1: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/1 (draft; do not merge yet).
+- New branch: `feature/ragdoll-shooting-modes`.
+- Current new branch HEAD at last update: `4dd0cde6bb4b4399be63b7536ee480cc23b91da7`.
+- PR #2: https://github.com/starinkstarink1-byte/ragdoll-hoops/pull/2 (draft).
+- Implemented 1P vs CPU and local 2P selection, ball possession, hold/release charge shots, a shot-power meter, shot arc/spin, close-range dunk attempt, and more expressive procedural articulated limb animation.
+- Fixed a critical free-ball initialization bug and a CPU charge-release bug.
+- Added tests for free-ball motion, charge/release shooting, dunk launch, and CPU shot release. Removed old mobile-only test cases because mobile is out of scope.
+- First PR CI attempt failed: 18/22 passed; three obsolete mobile-control tests and a test fixture's initial ball velocity caused failures. Those cases were corrected/removed in commit `4dd0cde`; the next CI run is in progress. Do not mark tests passing until run #46 is confirmed green.
+- Browser.lol preview loads and the 2P mode starts; screenshot showed the refreshed court, player sprites, and ball. Solo mode starts and CPU interaction is visible. A full human shot/dunk and actual score still need manual acceptance.
+- Preview: https://raw.githack.com/starinkstarink1-byte/ragdoll-hoops/feature/ragdoll-shooting-modes/index.html
+- Next: confirm CI run #46, test manual shooting/dunking/scoring, ask Claude for read-only review of the new branch, then continue with true joint-based ragdoll physics.
