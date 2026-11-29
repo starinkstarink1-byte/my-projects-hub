@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426"><title>JARVIS — Personal AI</title>
+<style>
+:root{color-scheme:dark;--bg:#06101e;--panel:#0b1b30;--panel2:#102743;--line:#18395d;--blue:#39a7ff;--cyan:#73d7ff;--muted:#8ba6c4;--white:#eaf5ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#12345a 0,#08172a 42%,#050c16 100%);color:var(--white);font:15px Inter,system-ui,sans-serif;min-height:100vh}
+header{height:68px;border-bottom:1px solid #173453;display:flex;align-items:center;justify-content:space-between;padding:0 4vw;background:#061323bb;backdrop-filter:blur(14px)}
+.brand{font-weight:800;letter-spacing:.22em}.brand b{color:var(--blue)}.status{font-size:12px;color:#8ee5bd;letter-spacing:.12em}.layout{max-width:1200px;margin:auto;padding:34px 22px;display:grid;grid-template-columns:1fr 330px;gap:22px}
+.hero,.side,.chat{background:linear-gradient(145deg,#0d2038ed,#081629ed);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 60px #0005}
+.hero{min-height:580px;padding:28px;display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden}.eyebrow{font-size:11px;letter-spacing:.2em;color:var(--cyan)}
+.orb{width:190px;height:190px;border-radius:50%;margin:35px auto 18px;display:grid;place-items:center;position:relative;background:radial-gradient(circle at 50% 45%,#2c9fff55,#0a2b50 55%,#07182a 72%);border:1px solid #3aaeff88;box-shadow:0 0 35px #168cff55,inset 0 0 35px #168cff33;animation:pulse 4s ease-in-out infinite}
+.orb:before,.orb:after{content:"";position:absolute;border:1px solid #46b5ff66;border-radius:50%;inset:-13px;animation:spin 14s linear infinite}.orb:after{inset:-25px;border-style:dashed;opacity:.5;animation-direction:reverse;animation-duration:28s}
+.core{font-size:64px;font-weight:200;color:#b9e7ff;text-shadow:0 0 24px #4ab8ff}
+@keyframes pulse{50%{box-shadow:0 0 65px #168cff88,inset 0 0 45px #168cff55;transform:scale(1.025)}}@keyframes spin{to{transform:rotate(360deg)}}
+h1{font-size:30px;letter-spacing:.16em;margin:4px}.sub{color:var(--muted);margin:6px 0 20px}
+.reaction{width:min(600px,100%);background:#0b2038;border:1px solid #1d4770;border-radius:16px;padding:17px;margin-top:12px}.reaction strong{display:block;color:#8bd6ff;font-size:11px;letter-spacing:.16em;margin-bottom:9px}.reaction p{margin:0;line-height:1.6}
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:22px 0}.btn{border:1px solid #286195;background:#102d4c;color:#dff3ff;border-radius:12px;padding:11px 16px;font-weight:650;cursor:pointer}.btn.primary{background:linear-gradient(110deg,#087bd6,#16a8ed);border-color:#4dbbff}.btn:hover{filter:brightness(1.2)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.side{padding:20px;height:max-content}.side h2{font-size:13px;letter-spacing:.16em;color:#9bdcff;margin:2px 0 18px}.metric{padding:13px 0;border-bottom:1px solid #18314d;display:flex;justify-content:space-between}.metric span{color:var(--muted)}.tag{color:#9be9c5;font-size:12px}
+.chat{grid-column:1/-1;padding:20px}.chathead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.chatlog{height:190px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:8px}.msg{max-width:78%;padding:11px 14px;border-radius:14px;background:#102744;line-height:1.45}.msg.user{align-self:flex-end;background:#075a9d}.composer{display:flex;gap:9px;margin-top:12px}.composer input{min-width:0;flex:1;background:#07182a;border:1px solid #234668;color:white;border-radius:12px;padding:13px;font:inherit;outline:none}.note{font-size:11px;color:#718ba9;margin-top:10px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.side{grid-row:2}.chat{grid-column:1}.hero{min-height:520px}.orb{width:160px;height:160px}}
+</style></head><body>
+<header><div class="brand"><b>J</b>ARVIS <span style="color:#6687a8;font-weight:400">/ PERSONAL INTELLIGENCE</span></div><div class="status">● SYSTEM ONLINE · DEMO</div></header>
+<main class="layout">
+<section class="hero"><div class="eyebrow">YOUR PERSONAL ASSISTANT</div><div class="orb"><div class="core">J</div></div><h1>JARVIS</h1><div class="sub" id="presence">À votre écoute.</div>
+<div class="reaction" aria-live="polite"><strong id="reactionTitle">LIVE REACTION</strong><p id="reactionText">Bonjour. Je suis prêt à vous aider. Envoyez-moi une demande pour voir comment je présente mon travail en direct.</p></div>
+<div class="actions"><button class="btn primary" id="think">✦ Lancer une démo</button><button class="btn" id="voice" disabled title="La voix sera activée quand le moteur audio sera connecté">Micro bientôt</button><button class="btn" id="call" disabled title="La téléphonie sera ajoutée après configuration du fournisseur">Appels bientôt</button></div>
+<div class="eyebrow">CALM · CAPABLE · ALWAYS READY</div></section>
+<aside class="side"><h2>APERÇU DU SYSTÈME</h2><div class="metric"><span>Assistant</span><b class="tag">Interface prête</b></div><div class="metric"><span>Mémoire</span><b>À connecter</b></div><div class="metric"><span>Agents</span><b>À connecter</b></div><div class="metric"><span>Voix masculine</span><b>À connecter</b></div><div class="metric"><span>Téléphone</span><b>Non configuré</b></div><div class="metric"><span>Mode</span><b>Prototype UI</b></div><p class="note">Cette maquette fonctionne localement dans le navigateur. Elle ne prétend pas encore accéder à un LLM, à tes données ou au réseau téléphonique.</p></aside>
+<section class="chat"><div class="chathead"><h2 style="margin:0;font-size:13px;letter-spacing:.14em">CONVERSATION</h2><span class="tag">TEXT CHAT · DEMO</span></div><div class="chatlog" id="log"><div class="msg">Bonjour. Que puis-je faire pour vous ?</div></div><form class="composer" id="form"><input id="prompt" autocomplete="off" placeholder="Écris à JARVIS…" aria-label="Message à JARVIS"><button class="btn primary">Envoyer</button></form><div class="note">Prototype d'interface uniquement : les réponses sont simulées jusqu'à la connexion du moteur IA.</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),log=$('log');
+function add(text,who='assistant'){const el=document.createElement('div');el.className='msg '+(who==='user'?'user':'');el.textContent=text;log.append(el);log.scrollTop=log.scrollHeight}
+function react(title,text){$('reactionTitle').textContent=title;$('reactionText').textContent=text}
+function demo(){const steps=[['UNDERSTANDING','Je décompose votre demande en étapes et identifie les informations nécessaires.'],['PLANNING','Je prépare un plan d’action. Les actions sensibles resteront soumises à validation.'],['WORKING','Je vérifie les possibilités et prépare une réponse structurée.'],['READY','Analyse terminée. Le moteur IA et les outils cloud seront connectés dans la prochaine étape.']];let i=0;$('presence').textContent='Je travaille…';react(...steps[0]);const timer=setInterval(()=>{i++;if(i===steps.length){clearInterval(timer);$('presence').textContent='À votre écoute.'}react(...steps[Math.min(i,steps.length-1)])},1100)}
+$('think').addEventListener('click',demo);
+$('form').addEventListener('submit',e=>{e.preventDefault();const v=$('prompt').value.trim();if(!v)return;add(v,'user');$('prompt').value='';react('REQUEST RECEIVED','Je prépare cette demande. Cette maquette ne contacte pas encore un modèle IA.');setTimeout(()=>add('J’ai bien reçu votre demande. Mon moteur IA sera connecté dans une prochaine étape ; pour le moment, ceci est une démonstration de l’interface.'),450)});
+</script></body></html>
