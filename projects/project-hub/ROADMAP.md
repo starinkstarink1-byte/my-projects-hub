@@ -8,20 +8,24 @@
 - [x] Define event contract and modular architecture.
 - [x] Inspect repository conventions and preserve existing projects/templates.
 - [x] Add dependency-free desktop UI shell preview under app/.
+- [x] Add Claude handoff and ChatGPT Project import context.
+- [x] Map official GitHub, editor, realtime, provider, database, and MCP documentation.
+- [x] Add validated event/task core, native Node test suite, and CI workflow.
+- [x] Verify GitHub Actions run #1 succeeded (tests + static build, 9 seconds).
 
 ## Phase 1 — Real collaborative workspace
 
 - [ ] Connect the UI to live GitHub-backed project files.
 - [ ] Replace static preview content with a real editor.
-- [ ] Add user presence and stable agent cursor decorations.
+- [ ] Add user presence and stable agent cursor decorations from actual editor selections.
 - [ ] Add realtime event transport and durable activity timeline.
-- [ ] Agent rail with honest online/working/idle/blocked states.
-- [ ] Local agent runtime that emits events from actual editor operations.
-- [ ] Tests proving cursor events map to actual selections and expire on disconnect.
+- [ ] Agent rail with honest online/working/idle/blocked/approval states.
+- [ ] Local agent runtime that emits events from actual editor/provider operations.
+- [ ] Integration tests proving cursor events map to actual selections and expire on disconnect.
 
 ## Phase 2 — Durable project and task system
 
-- [ ] Project records, files, task queue, dependencies, and history.
+- [ ] Persist project records, files, task queue, dependencies, and history.
 - [ ] Shared project memory with scoped retrieval and provenance.
 - [ ] Agent handoffs and bounded retry/resume behavior.
 - [ ] Approval center and audit log.
@@ -53,4 +57,4 @@
 
 Do not call a phase complete until tests pass and the user can verify it in a desktop browser. Do not merge unfinished work to the default branch.
 
-The current app directory is a UI foundation preview only. It does not yet connect real agents, GitHub files, or a realtime gateway.
+The app currently has a working UI shell and tested core logic. It does not yet connect real agents, GitHub files, persistent storage, or a realtime gateway.
