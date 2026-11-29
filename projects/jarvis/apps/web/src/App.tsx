@@ -305,7 +305,7 @@ export default function App() {
         <section className="conversation-panel" aria-label="Conversation history">
           <div className="section-heading"><div><span className="section-kicker">LIVE SESSION</span><h2>Conversation</h2></div><button type="button" className="text-button" onClick={newConversation}>New chat</button></div>
           <div className="chat-log" ref={logRef} aria-live="polite">
-            {messages.slice(-12).map((message, index) => <article className={"message " + message.role} key={message.at + index}><span className="message-role">{message.role === "assistant" ? "JARVIS" : "YOU"}</span><p>{message.content}</p><time>{new Date(message.at).toLocaleTimeString("en-CA", { hour: "2-digit", minute: "2-digit" })}</time></article>)}
+            {messages.slice(-12).map((message, index) => <article className={"message " + message.role} key={message.at + index}><span className="message-role">{message.role === "assistant" ? "JARVIS" : "YOU"}</span><p><MessageContent content={message.content} /></p><time>{new Date(message.at).toLocaleTimeString("en-CA", { hour: "2-digit", minute: "2-digit" })}</time></article>)}
             {status === "thinking" && <div className="typing"><i /><i /><i /><span>JARVIS is thinking…</span></div>}
           </div>
         </section>
@@ -363,4 +363,14 @@ export default function App() {
       </div>
     </main>
   );
+}
+
+function MessageContent({ content }: { content: string }) {
+  const parts = content.split(/(https?:\/\/[^\s]+)/g);
+  return <>{parts.map((part, index) => {
+    if (!/^https?:\/\//i.test(part)) return part;
+    const url = part.replace(/[),.;]+$/, "");
+    const suffix = part.slice(url.length);
+    return <a key={index} href={url} target="_blank" rel="noreferrer">{url}</a> + suffix;
+  })}</>;
 }
