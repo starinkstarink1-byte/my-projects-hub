@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handleJarvisRequest, type Env } from "./cloudflare-worker.js";
+import { generate, handleJarvisRequest, type Env } from "./cloudflare-worker.js";
 
 const assets = { fetch: async () => new Response("app") };
 
@@ -13,13 +13,13 @@ describe("Cloudflare edge runtime", () => {
     expect(body).not.toContain("hidden");
   });
 
-  it("requires an owner access token before chat", async () => {
+  it("requires an owner access token before private API calls", async () => {
     const env = { ASSETS: assets, GROQ_API_KEY: "hidden" } as unknown as Env;
-    const response = await handleJarvisRequest(new Request("https://jarvis.test/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hi" }] }) }), env);
+    const response = await handleJarvisRequest(new Request("https://jarvis.test/api/chat", { method: "POST", body: "{}" }), env);
     expect(response.status).toBe(503);
   });
 
-  it("rejects incorrect access tokens", async () => {
+  it("rejects incorrect access tokens before database access", async () => {
     const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret" } as unknown as Env;
     const response = await handleJarvisRequest(new Request("https://jarvis.test/api/chat", { method: "POST", headers: { authorization: "Bearer wrong" }, body: "{}" }), env);
     expect(response.status).toBe(401);
@@ -28,18 +28,15 @@ describe("Cloudflare edge runtime", () => {
   it("falls back from Groq to native Gemini after a temporary error", async () => {
     const urls: string[] = [];
     let googleAuth = "";
-    const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret", GROQ_API_KEY: "g", GOOGLE_GEMINI_API_KEY: "gg" } as unknown as Env;
-    const response = await handleJarvisRequest(new Request("https://jarvis.test/api/chat", {
-      method: "POST", headers: { authorization: "Bearer owner-secret", "content-type": "application/json" },
-      body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour" }] })
-    }), env, async (url, init) => {
+    const env = { GROQ_API_KEY: "g", GOOGLE_GEMINI_API_KEY: "gg", JARVIS_DEFAULT_PROVIDER: "groq" } as unknown as Env;
+    const result = await generate([{ role: "user", content: "Bonjour" }], env, async (url, init) => {
       urls.push(String(url));
       if (String(url).includes("groq")) return new Response("busy", { status: 429 });
       googleAuth = new Headers(init?.headers).get("x-goog-api-key") || "";
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Bonjour de Gemini" }] } }] }), { status: 200 });
     });
-    expect(response.status).toBe(200);
-    expect((await response.json() as { provider: string }).provider).toBe("google");
+    expect(result.provider).toBe("google");
+    expect(result.answer).toBe("Bonjour de Gemini");
     expect(urls).toHaveLength(2);
     expect(urls[1]).toContain(":generateContent");
     expect(googleAuth).toBe("gg");
