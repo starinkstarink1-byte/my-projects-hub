@@ -370,7 +370,7 @@ export default function App() {
           </div>
           <div className="access-row">
             <input type="password" autoComplete="off" aria-label="Private JARVIS access token" placeholder="Private access token" value={tokenDraft} onChange={event => setTokenDraft(event.target.value)} />
-            <button type="button" onClick={saveAccess}>{accessToken ? "Reconnect" : "Connect"}</button>
+            <button type="button" onClick={saveAccess}>{accessToken ? (tokenDraft.trim() ? "Update token" : "Sign out") : "Connect"}</button>
             <button type="button" className="text-button" onClick={exportMemory}>Download memory extract</button>
           </div>
         </section>
