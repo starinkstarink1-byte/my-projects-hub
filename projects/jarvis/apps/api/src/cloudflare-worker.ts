@@ -55,9 +55,12 @@ function isUuid(value: unknown): value is string {
 
 export async function generate(messages: Message[], env: Env, fetcher: typeof fetch = fetch, memoryContext = "", schoolContext = "") {
   const providers = candidates(env);
+  const lastUserText = [...messages].reverse().find(message => message.role === "user")?.content || "";
+  const researchIntent = /\b(search|research|latest|news|statistics|stats|price|prices|compare|source|sources|current|today|this week|market data|meta quest)\b/i.test(lastUserText);
+  const orderedProviders = researchIntent ? [...providers].sort((left, right) => left.provider === "google" ? -1 : right.provider === "google" ? 1 : 0) : providers;
   if (!providers.length) throw Object.assign(new Error("Aucun fournisseur IA n'est configuré côté serveur."), { statusCode: 503 });
   let lastStatus = 503;
-  for (const provider of providers) {
+  for (const provider of orderedProviders) {
     const controller = new AbortController();
     let rejectTimeout: (reason?: unknown) => void = () => {};
     const timeoutPromise = new Promise<never>((_, reject) => { rejectTimeout = reject; });
@@ -81,6 +84,7 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
             role: message.role === "assistant" ? "model" : "user",
             parts: [{ text: message.content }]
           })),
+          ...(researchIntent ? { tools: [{ google_search: {} }] } : {}),
           generationConfig: { temperature: 0.4, maxOutputTokens: 2048 }
         });
       } else {
@@ -100,12 +104,20 @@ export async function generate(messages: Message[], env: Env, fetcher: typeof fe
       const data = await response.json() as {
         model?: string;
         choices?: Array<{ message?: { content?: unknown } }>;
-        candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: unknown }> };
+          groundingMetadata?: { groundingChunks?: Array<{ web?: { uri?: string; title?: string } }> };
+        }>;
       };
-      const answer = isGoogle
+      let answer = isGoogle
         ? data.candidates?.[0]?.content?.parts?.map(part => typeof part.text === "string" ? part.text : "").join("")
         : data.choices?.[0]?.message?.content;
-      if (typeof answer !== "string" || !answer.trim()) throw new Error("Le fournisseur a renvoyé une réponse vide ou non textuelle.");
+      if (typeof answer !== "string" || !answer.trim()) throw new Error("The model provider returned an empty or invalid answer.");
+      if (isGoogle && researchIntent) {
+        const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+        const sources = [...new Map(chunks.filter(chunk => chunk.web?.uri).map(chunk => [chunk.web!.uri!, chunk.web!.title || chunk.web!.uri!])).entries()];
+        if (sources.length) answer += "\n\nSources:\n" + sources.slice(0, 6).map(([uri, title], index) => (index + 1) + ". " + title + " — " + uri).join("\n");
+      }
       return { answer: answer.trim(), provider: provider.provider, model: data.model || provider.model };
     } catch (error) {
       lastStatus = error instanceof Error && error.name === "AbortError" ? 504 : 502;
