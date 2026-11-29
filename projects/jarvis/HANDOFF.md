@@ -32,12 +32,12 @@
 - API keys belong in Cloudflare encrypted Worker secrets, not in the browser settings, localStorage, cookies, chat, or Git.
 
 ## Latest independent validation (2026-11-29)
-- Latest branch head: `20900f7ab6f64aa5c998dfd4136930c097326469`.
+- Latest branch head: `777b7da718077e0997f739f273e2bbd7a4b0ca91`.
 - Enforced English-only model instructions in the Cloudflare Worker; the React voice input and speech output remain `en-US`.
 - Replaced the raw owner-token cookie with a signed HMAC session cookie. The Worker validates its 30-day expiry server-side; logout clears it, and rotating `JARVIS_ACCESS_TOKEN` invalidates existing sessions.
 - Added authenticated `GET /api/export` so the JSON extract includes all PostgreSQL conversations, messages, tasks, and memory records instead of only the client-side 30-message/100-task/30-memory views.
 - Research responses with no verifiable Google Search source links are now explicitly labelled not web-grounded. Groq remains the configured default; a Gemini Search quota/error fallback is labelled, and no Google billing was enabled.
-- GitHub Actions passed on the latest head: push run #230 and PR run #231; strict typecheck, production build, and tests all succeeded.
+- GitHub Actions passed on the latest head: push run #232 and PR run #233; strict typecheck, production build, and tests all succeeded. The latest code change was validated on the preceding head in runs #230/#231 as well.
 - PR #5 remains open and draft, based on `jarvis/blue-interface`; it has not been merged. `main` was not changed.
 - Claude's Free quota reset and the requested independent review remain unconfirmed: the existing Browser.lol session appears in the session list, but page/tab calls for that exact ID return `session_not_found`. No replacement session was created or closed.
 - Cloudflare production deployment and live UI behavior remain unverified. The checked-in workflow runs typecheck/build/tests only; it does not deploy. The live Worker URL was inaccessible to the available browser/web access during this run.
