@@ -1,64 +1,52 @@
-# JARVIS
+# JARVIS — Personal Intelligence
 
-> Personal AI assistant designed to help plan, remember, and execute approved tasks reliably.
+JARVIS is a private, English-only personal assistant with a minimalist, liquid-glass orb interface and hands-free browser voice, Groq/Gemini model routing, PostgreSQL-backed conversations and memory, and a school planner.
 
-**Status:** Foundation / architecture  
-**Owner:** Repository owner  
-**Technical lead:** ChatGPT  
-**Architecture reviewer:** Claude  
-**Source of truth:** This directory  
-**Scope:** Desktop-first web application; voice and telephone are planned capabilities, not currently provisioned services.
+## Current application
 
-## Product principles
+- **Live Cloudflare Worker:** https://jarvis-personal.starinkstarink1.workers.dev/
+- **Production branch:** `jarvis/m1-cloud-runtime`
+- **Frontend:** React + Vite + TypeScript.
+- **Runtime:** Cloudflare Worker with authenticated API routes.
+- **Models:** Groq is the default; Google Gemini 3.7 Flash is tried first for research requests with Google Search grounding. If grounding fails or returns no verifiable source links, JARVIS labels the answer as not web-grounded. Provider keys remain encrypted Cloudflare secrets.
+- **Database:** Neon PostgreSQL via Drizzle.
+- **Voice:** hands-free browser conversation loop using English-US speech recognition and speech synthesis; microphone permission is requested only after the user starts a session. The orb animates for listening, thinking, and speaking.
+- **Research:** research-intent requests route to Gemini with Google Search grounding; grounded source URLs are shown as clickable links, and ungrounded fallback is labelled.
+- **School organizer:** homework, exams, quizzes, projects, subjects, due dates, and school memories.
+- **Authentication:** owner token is exchanged once for a signed, Secure, HttpOnly, SameSite=Lax session cookie with a server-validated 30-day expiry; the raw token is not stored in localStorage or sessionStorage.
+- **Memory:** PostgreSQL is the source of truth; an authenticated full JSON export of conversations, messages, tasks, and memory records is provided. Chat and memory content are not persisted in browser storage.
 
-1. **Useful before impressive.** Solve everyday workflows clearly; avoid decorative AI features.
-2. **Honest execution.** Every action has a visible status: proposed, awaiting approval, running, succeeded, failed, or cancelled. Never claim an action happened without confirmation from the integration.
-3. **Human control.** External, irreversible, costly, or privacy-sensitive actions require explicit approval.
-4. **Private by default.** Minimize collected data, encrypt secrets, scope access, and provide export/deletion controls.
-5. **Provider-neutral intelligence.** Claude and OpenAI are model providers behind a common interface; availability, cost, and capability are measured rather than assumed.
-6. **Resilient background work.** Reminders and scheduled jobs run in cloud infrastructure, not in an open browser tab or on the owner's PC.
-7. **Incremental delivery.** Each milestone must pass its acceptance checks before the next one begins.
+## Run locally
 
-## Initial product scope
+From this directory:
 
-- Desktop dashboard: assistant chat, tasks, projects, reminders, activity, approvals, settings.
-- Authenticated API and persistent data store.
-- Agent orchestrator with typed tools, budgets, timeouts, and approval gates.
-- Provider router for Claude and OpenAI.
-- Durable scheduled-job worker.
-- Audit trail and operational health checks.
+```bash
+pnpm install
+pnpm dev:web
+```
 
-## Explicitly deferred
+The web app expects the API routes from the Cloudflare Worker. See [DEPLOYMENT.md](./DEPLOYMENT.md) for the hosted environment and [ARCHITECTURE.md](./ARCHITECTURE.md) for security boundaries.
 
-- Telephone number provisioning and PSTN calls.
-- Always-listening microphone.
-- Autonomous sending of email/messages, purchases, deletion, or account changes.
-- Broad access to the owner's computer or arbitrary shell execution.
-- Multi-user collaboration and native mobile apps.
-- Guaranteed 24/7 uptime. A cloud deployment can run continuously, but real availability depends on hosting, provider uptime, monitoring, and budget.
+## Talk to JARVIS
 
-## Initial architecture review
+Open the live site in Chrome, connect your private workspace, and press the orb microphone control. JARVIS listens, responds aloud, then returns to listening until you stop the session. The interface is designed around one animated orb rather than chat bubbles; a small text composer remains as a fallback. Voice uses free browser speech APIs where supported.
 
-Claude's independent review agrees with the modular-monolith approach and recommends a separately testable `packages/policy/` package. The initial deployment is intentionally single-owner; multi-tenant authorization is out of scope until requested. See the architecture and ADR for the detailed decisions.
+## School setup
 
-## Repository map
+Add class names and timetable details as memories using the **School / classes** category. Add each homework, exam, quiz, or project in the school planner with its subject and due date. JARVIS uses these saved records when asked about classes or upcoming work. It must not invent missing school data.
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — system boundaries and technology choices.
-- [ROADMAP.md](./ROADMAP.md) — milestones and acceptance criteria.
-- [SECURITY.md](./SECURITY.md) — security baseline and approval policy.
-- [decisions/0001-foundation-stack.md](./decisions/0001-foundation-stack.md) — initial architecture decision record.
-- [HANDOFF.md](./HANDOFF.md) — current work state for ChatGPT and Claude.
+## Memory and browser data
 
-## Development rules
+PostgreSQL stores conversations, tasks, and memory on the server. The browser stores only a conversation pointer and voice shortcut; it does not write chat or memory content to localStorage. Clearing browser cookies/site data signs you out and may erase the conversation pointer, but it does **not** delete PostgreSQL records. Download **Memory extract** regularly for an independent copy. Never store provider API keys in localStorage, cookies, or frontend code.
 
-- Work on feature branches; do not commit directly to `main`.
-- Keep changes scoped to this directory until a shared workspace is justified.
-- Read the latest handoff and commit history before making changes.
-- One agent owns a file at a time; the other reviews or edits separate files.
-- Every implementation milestone needs automated tests and a human-visible acceptance checklist.
-- Never commit API keys, tokens, phone numbers, private user data, or production database dumps.
-- Do not add paid infrastructure or provision a telephone number without the owner's explicit approval.
+## Current limitations
 
-## Current state
+- Voice uses browser speech APIs, not a dedicated low-latency realtime audio model. Browser support and microphone permissions vary.
+- Skill chips start guided workflows in chat; unrestricted autonomous computer control is not enabled.
+- The future PC companion must use explicit permissions, visible activity, and approval for external/destructive actions.
+- Real telephone/PSTN calls are not enabled. A phone number and telephony service are normally paid; this project does not activate paid services or incur charges.
 
-Only planning documents are being established. No application code, provider credentials, cloud resources, or telephone services have been provisioned.
+
+## Interface and cost policy
+
+The web client uses local CSS and system fonts only (no paid UI kit, paid font service, or required third-party visual asset). The orb is rendered with CSS gradients, clipped light ribbons, animated filaments, and a liquid-glass shell. The settings drawer shows provider readiness but never exposes API secret values. Groq and Gemini free-tier quotas may be used; if a provider requires billing or exceeds its free quota, JARVIS should report the limit rather than silently incur a charge.

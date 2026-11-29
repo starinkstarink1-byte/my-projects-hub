@@ -2,36 +2,41 @@
 
 Milestones are sequential. Do not start the next milestone until the current one passes its automated checks and the owner accepts the visible behavior.
 
-## M0 — Foundation (current)
+## M0 — Foundation (complete)
 - [x] Confirm existing My Project Hub repository and collaboration rules.
 - [x] Create isolated `jarvis/foundation` branch.
 - [x] Add project charter, architecture, security baseline, roadmap, ADR, and handoff.
 - [x] Resolve Claude's final-review blockers and complete ChatGPT lead review.
-- [ ] Open a pull request; do not merge without owner review.
+- [x] Open draft pull requests; do not merge without owner review.
 
 **Exit criteria:** docs agree on scope, stack, security boundaries, and deferred costs; changes are limited to `projects/jarvis/` plus the single parent project-index entry; Claude and ChatGPT reviews pass.
 
-## M1 — Runnable skeleton
-- Workspace/package configuration, strict TypeScript, lint/format, CI.
-- React dashboard shell with navigation and responsive desktop layout.
-- Fastify API with health/readiness endpoints and validated configuration.
-- PostgreSQL connection, first migration, repository layer.
-- Worker process boots and reports health.
-- Local development guide and safe `.env.example`.
+## M1 — Runnable application and cloud slice (in progress)
+- [x] pnpm workspace, strict TypeScript defaults, CI workflows.
+- [x] React + Vite desktop application and bounded spherical energy orb.
+- [x] Fastify local API with validated chat input and health endpoint.
+- [x] Groq + Google Gemini OpenAI-compatible provider adapters with fallback tests.
+- [x] Cloudflare Worker entrypoint serving React assets and private chat/health routes.
+- [x] Wrangler config, safe environment template, and worker process skeleton.
+- [x] Cloudflare deployment, encrypted provider secrets, and live health/chat verification (initial hosted slice).
+- [x] Neon PostgreSQL connection, initial schema migration, and repository layer (verify backups/restore separately).
+- [x] Run workspace install, strict typecheck, production build, and tests in CI on UI commit `28274266ee98e29d263bf77dd55a4b00ca679428`.
 
-**Acceptance:** clean install/build/test; API and worker start locally; migration applies and rolls back in test DB; no secrets tracked.
+**Acceptance:** clean install/build/typecheck/test; API and worker start; Cloudflare health and authenticated chat pass; database migration applies and rolls back; no secrets tracked.
 
 ## M2 — Identity and core workspace
 - Single-owner authentication with secure session handling.
 - Conversations, messages, projects, tasks, reminders CRUD.
-- Dashboard views for chat, tasks, projects, reminders, activity.
+- [x] Dashboard views for chat, school tasks/homework/exams, and inspectable memory.\n- [ ] Projects, reminders, activity history, and secure cookie/session identity.
 - Audit events for all writes; export and deletion path designed.
 
 **Acceptance:** owner can sign in, create/edit/complete tasks, create a reminder, refresh, and see persisted state; unauthorized requests are rejected.
 
 ## M3 — Assistant read-only chat
 - Claude and OpenAI adapters behind one interface.
-- Provider routing configuration and usage accounting.
+- [x] Provider routing configuration with Groq primary and Gemini fallback.
+- [x] Gemini Google Search grounding for research-intent prompts, with source links and explicit ungrounded-fallback notice.
+- [ ] Usage accounting and budget ceilings.
 - Streaming assistant responses; clear provider/model metadata.
 - Context builder with bounded history and inspectable memory candidates.
 - No privileged tools yet.
@@ -60,7 +65,7 @@ Milestones are sequential. Do not start the next milestone until the current one
 
 **Acceptance:** no microphone access before consent; user can stop immediately; transcript and tool actions remain auditable.
 
-## M7 — Telephone integration (requires separate approval)
+## M7 — Telephone integration (not enabled; outside free-only scope unless a free provider is proven)
 - Select telephony provider and budget.
 - Provision a dedicated number only after owner approval.
 - Verify caller identity and allowed actions.
@@ -84,3 +89,9 @@ Milestones are sequential. Do not start the next milestone until the current one
 - Docs and HANDOFF.md updated.
 - Claude review and ChatGPT review recorded; disagreements resolved explicitly.
 - Owner-facing summary states what changed, what was tested, what remains, and any cost/permission required.
+
+
+## M9 — Desktop companion (future idea)
+- Optional installable PC companion with explicit, narrow computer-control permissions.
+- User-visible action preview, confirmation for destructive/external actions, audit trail, pause/stop control.
+- Never allow silent background control or arbitrary command execution.

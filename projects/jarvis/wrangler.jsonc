@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jarvis-personal",
+  "main": "apps/api/src/cloudflare-worker.ts",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    "JARVIS_DEFAULT_PROVIDER": "groq",
+    "GROQ_MODEL": "openai/gpt-oss-20b",
+    "GOOGLE_GEMINI_MODEL": "gemini-3.7-flash"
+  }
+}
