@@ -9,7 +9,12 @@ M0 — Foundation.
 - Scope: `projects/jarvis/` only.
 - Existing `projects/ragdoll-hoops/` is out of scope and must not be modified.
 
-## Claude review\n- Independent architecture review completed in Claude conversation “Architecture JARVIS: assistant IA personnel”.\n- Agreed: modular monolith, pnpm workspace, two processes (API + worker), PostgreSQL-first, Drizzle, provider adapters, no Redis/vector DB/telephony in M1.\n- Incorporated: isolated `packages/policy`, single-owner auth, TanStack Query, PostgreSQL-backed job storage, approval bound to exact action-argument hash and expiry.\n\n## Decisions currently proposed
+## Claude review
+- Independent architecture review completed in Claude conversation “Architecture JARVIS: assistant IA personnel”.
+- Agreed: modular monolith, pnpm workspace, two processes (API + worker), PostgreSQL-first, Drizzle, provider adapters, no Redis/vector DB/telephony in M1.
+- Incorporated: isolated `packages/policy`, single-owner auth, TanStack Query, PostgreSQL-backed job storage, approval bound to exact action-argument hash and expiry.
+
+## Decisions currently proposed
 - pnpm TypeScript workspace, React + Vite + TanStack Query, Fastify API, separate worker.
 - PostgreSQL + Drizzle migrations and initial database-backed job queue.
 - No Redis/vector DB/telephony provider until justified.
