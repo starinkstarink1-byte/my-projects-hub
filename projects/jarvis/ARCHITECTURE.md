@@ -10,8 +10,8 @@ The browser is a client, not the always-on runtime. API requests, scheduled remi
 
 | Layer | Initial choice | Rationale |
 |---|---|---|
-| Language | TypeScript, strict mode | Shared types and one primary runtime |
-| Web | React + Vite | Fast desktop UI iteration; no server rendering requirement for the first authenticated app |
+| Language | TypeScript, strict mode, pnpm workspaces | Shared types and one primary runtime |
+| Web | React + Vite + TanStack Query | Desktop SPA; query cache and mutations without unnecessary SSR |
 | API | Node.js + Fastify | Typed HTTP routes, schema validation, WebSocket support |
 | Worker | Separate Node process using shared packages | Isolates scheduled work and retries from web request lifecycle |
 | Database | PostgreSQL | Durable source of truth for users, conversations, tasks, approvals, jobs, and audit |
@@ -53,7 +53,7 @@ projects/jarvis/
   HANDOFF.md
 ```
 
-This is a target layout, not a requirement to create every package immediately. Start with the smallest runnable vertical slice and extract packages only when boundaries are real.
+This is a target layout, not a requirement to create every package immediately. Start with the smallest runnable vertical slice and extract packages only when boundaries are real. The API and worker must call the same agent and policy packages; never duplicate tool authorization logic.
 
 ## 4. Runtime boundaries
 
@@ -89,7 +89,7 @@ Every tool declares a risk level and required scope. Read-only low-risk operatio
 - Runs independently of the browser.
 
 ### Database
-PostgreSQL is the authoritative store. Initial entities: users, sessions, conversations, messages, tasks, projects, reminders, agent_runs, tool_calls, approval_requests, scheduled_jobs, memory_items, provider_usage, and audit_events. Add retention policies and migrations from the first schema.
+PostgreSQL is the authoritative store for a single-owner installation. The first release does not need tenant isolation, but every record should still be associated with the owner identity to keep authorization explicit. Use PostgreSQL for durable scheduled-job state as well; begin with a small database-backed queue/lease design and evaluate a PostgreSQL-native job library before writing custom concurrency logic. Initial entities: users, sessions, conversations, messages, tasks, projects, reminders, agent_runs, tool_calls, approval_requests, scheduled_jobs, memory_items, provider_usage, and audit_events. Add retention policies and migrations from the first schema.
 
 ## 5. Model provider abstraction
 
@@ -124,13 +124,13 @@ Use a user-initiated microphone session, visible recording state, explicit permi
 ### Telephone
 PSTN calling requires a telephony provider, a provisioned/verified number, webhook endpoint, media streaming, speech pipeline, caller authentication, consent/recording notices where required, and usage monitoring. This is a separate paid and compliance-sensitive milestone. Never infer that the owner's personal number is available or connected.
 
-## 8. Deployment model
+## 8. Identity model\n\nThe first deployment is single-owner, not a public multi-tenant SaaS. Use passkeys or a trusted OIDC provider when implementation begins; sessions use secure HttpOnly cookies, SameSite protection, CSRF defenses, and server-side authorization. Do not build account registration or organization management in the MVP. Keep ownership fields and authorization checks explicit so expansion later is possible without pretending multi-tenancy exists today.\n\n## 9. Deployment model
 
 Initial deployment should have independently restartable web/API and worker processes, managed PostgreSQL, encrypted secrets, backups, TLS, health checks, and error monitoring. Use a single region initially. Add a second worker replica only after job claiming and idempotency are proven.
 
 "24/7" means hosted processes and scheduled jobs can run while the owner's PC is off; it is not a guarantee of zero downtime. Define an availability target only after choosing providers and measuring reliability.
 
-## 9. Key request lifecycle
+## 10. Key request lifecycle
 
 1. Authenticate and authorize the user.
 2. Validate request and create a durable agent run.
@@ -142,7 +142,7 @@ Initial deployment should have independently restartable web/API and worker proc
 8. Continue within bounded step/cost limits or return a clear partial result.
 9. Stream final status to the dashboard.
 
-## 10. Quality gates
+## 11. Quality gates
 
 - Unit tests for policies, routing, memory filtering, and retry/idempotency.
 - Integration tests against a disposable PostgreSQL database.
