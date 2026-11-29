@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111311">
+  <meta name="description" content="Project Hub — a live workspace for human and AI collaboration.">
+  <title>Project Hub — Live Workspace</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Project Hub home">
+        <span class="brand-mark">p<span>.</span></span>
+        <span class="brand-name">project<span>hub</span></span>
+      </a>
+      <div class="workspace-switcher">
+        <span class="workspace-avatar">S</span>
+        <span class="workspace-copy"><strong>Star Ink Studio</strong><small>Personal workspace</small></span>
+        <span class="chevron">⌄</span>
+      </div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a class="nav-item active" href="#"><span class="nav-icon">◫</span> Live workspace <span class="nav-count">01</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">⌘</span> Projects</a>
+        <a class="nav-item" href="#"><span class="nav-icon">◎</span> Agent network</a>
+        <a class="nav-item" href="#"><span class="nav-icon">◷</span> Activity</a>
+      </nav>
+      <div class="sidebar-section">
+        <div class="section-label"><span>YOUR PROJECTS</span><button aria-label="Add project">+</button></div>
+        <a class="project-link selected" href="#"><span class="project-dot green"></span><span>Project Hub</span><span class="project-menu">···</span></a>
+        <a class="project-link" href="#"><span class="project-dot orange"></span><span>Ragdoll Hoops</span></a>
+        <button class="add-project">＋ <span>New project</span></button>
+      </div>
+      <div class="sidebar-bottom">
+        <a class="nav-item" href="#"><span class="nav-icon">⚙</span> Settings</a>
+        <div class="profile">
+          <span class="profile-avatar">S</span>
+          <span class="profile-copy"><strong>Star Ink</strong><small>Free workspace</small></span>
+          <span class="chevron">⌄</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>Projects</span><span class="crumb-sep">/</span><strong>Project Hub</strong><span class="branch-pill">↗ feat/project-hub-foundation</span></div>
+        <div class="top-actions"><span class="sync-state"><i></i> Workspace shell</span><button class="icon-button" aria-label="Notifications">♧</button><button class="share-button" type="button">Share workspace ↗</button></div>
+      </header>
+
+      <section class="workspace-heading">
+        <div>
+          <div class="eyebrow">PROJECT / 001 <span>·</span> IN DEVELOPMENT</div>
+          <h1>Live workspace<span class="heading-period">.</span></h1>
+          <p class="subheading">One place to build, think and ship — together with your agents.</p>
+        </div>
+        <div class="heading-meta"><span class="meta-label">LAST UPDATED</span><strong>Foundation phase</strong><span class="meta-muted">Agent connections not configured</span></div>
+      </section>
+
+      <section class="workspace-grid">
+        <div class="editor-column">
+          <div class="panel editor-panel">
+            <div class="panel-header">
+              <div class="panel-title"><span class="file-icon">▤</span><strong>Workspace</strong><span class="muted-tag">PREVIEW</span></div>
+              <div class="panel-tools"><span class="read-only-label">Repository sync pending</span><button class="small-icon" aria-label="More workspace options">···</button></div>
+            </div>
+            <div class="editor-layout">
+              <aside class="file-rail">
+                <div class="file-rail-title">PROJECT FILES <span>⌄</span></div>
+                <div class="file-group">PROJECT-HUB</div>
+                <button class="file-row selected" data-file="PRODUCT_SPEC.md"><span class="file-type md">M</span> PRODUCT_SPEC.md</button>
+                <button class="file-row" data-file="ARCHITECTURE.md"><span class="file-type md">M</span> ARCHITECTURE.md</button>
+                <button class="file-row" data-file="LIVE_WORKSPACE_EVENTS.md"><span class="file-type md">M</span> LIVE_WORKSPACE_EVENTS.md</button>
+                <button class="file-row" data-file="ROADMAP.md"><span class="file-type md">M</span> ROADMAP.md</button>
+                <button class="file-row" data-file="AGENTS.md"><span class="file-type md">M</span> AGENTS.md</button>
+                <div class="file-rail-note">Files shown are the current project documents in GitHub.</div>
+              </aside>
+              <div class="document-area">
+                <div class="document-tabs"><span class="active-tab">PRODUCT_SPEC.md <b>×</b></span><span class="tab-spacer"></span><span class="document-version">BRANCH · FOUNDATION</span></div>
+                <div class="document-placeholder">
+                  <div class="document-kicker">PROJECT HUB / PRODUCT SPECIFICATION</div>
+                  <h2>The workspace is the product.</h2>
+                  <p>The Live Workspace is the home screen — not a secondary tab. Its job is to make real collaboration visible, understandable and trustworthy.</p>
+                  <div class="spec-divider"></div>
+                  <div class="spec-row"><span class="spec-number">01</span><div><strong>Real agent cursors</strong><p>One stable identity and colour per agent. Cursor positions come from actual editor selections and document operations.</p></div></div>
+                  <div class="spec-row"><span class="spec-number">02</span><div><strong>Shared project memory</strong><p>Decisions, requirements, architecture and handoffs stay available across sessions.</p></div></div>
+                  <div class="spec-row"><span class="spec-number">03</span><div><strong>Continuous task execution</strong><p>Agents continue through queued work, while approvals, blockers and stop controls remain visible.</p></div></div>
+                  <div class="document-footnote"><span class="footnote-dot"></span> Preview content · source of truth is the GitHub project folder</div>
+                </div>
+                <div class="editor-footer"><span>Markdown</span><span>UTF-8</span><span>Live events will appear here when connected</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel activity-panel">
+            <div class="panel-header"><div class="panel-title"><strong>Activity stream</strong><span class="muted-tag">REAL EVENTS ONLY</span></div><span class="activity-filter">All activity⌄</span></div>
+            <div class="empty-activity"><span class="activity-symbol">↳</span><div><strong>No agent activity yet</strong><p>When an agent connects and performs an action, its real events will appear here.</p></div></div>
+          </div>
+        </div>
+
+        <aside class="right-column">
+          <div class="panel agents-panel">
+            <div class="panel-header"><div class="panel-title"><strong>Agent presence</strong><span class="agent-total">02</span></div><button class="small-icon" aria-label="Agent settings">···</button></div>
+            <p class="panel-description">One persistent cursor per agent. Presence is reported by live connections, never simulated.</p>
+            <div class="agent-card">
+              <span class="agent-avatar chatgpt">C</span><div class="agent-info"><strong>ChatGPT</strong><small>Architecture · Review</small></div><span class="presence-dot offline"></span><span class="agent-state">Not connected</span>
+            </div>
+            <div class="agent-card">
+              <span class="agent-avatar claude">✳</span><div class="agent-info"><strong>Claude</strong><small>Implementation · Tests</small></div><span class="presence-dot offline"></span><span class="agent-state">Not connected</span>
+            </div>
+            <div class="agent-legend"><span class="legend-dot green"></span> ChatGPT identity <span class="legend-dot coral"></span> Claude identity</div>
+            <button class="connect-button" type="button" disabled>Connect an agent <span>↗</span></button>
+            <p class="disabled-note">Provider connection setup is a later implementation step.</p>
+          </div>
+
+          <div class="panel queue-panel">
+            <div class="panel-header"><div class="panel-title"><strong>Task queue</strong><span class="queue-count">00</span></div><button class="small-icon" aria-label="Task options">···</button></div>
+            <div class="queue-empty"><span class="queue-icon">＋</span><strong>No tasks queued</strong><p>Tasks will be assigned to agents and handed off automatically when dependencies are met.</p></div>
+            <button class="new-task-button" type="button" disabled>＋ Create a task</button>
+          </div>
+
+          <div class="memory-card">
+            <div class="memory-top"><span>PROJECT MEMORY</span><span>↗</span></div>
+            <strong>A shared brain for every project.</strong>
+            <p>Decisions, files and context — retrieved when an agent needs them.</p>
+            <div class="memory-status"><span></span> Memory structure defined · storage not connected</div>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="bottom-status"><span><i></i> Foundation preview</span><span>Real-time gateway: not connected</span><span>Desktop workspace</span></footer>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
