@@ -1,6 +1,7 @@
-// Project Hub UI foundation. This shell intentionally shows no live agent activity
-// until a real provider/runtime connection emits authenticated workspace events.
-(function () {
+import { validateWorkspaceEvent, transitionTask, claimNextTask, isPresenceStale, stableAgentIdentity } from "./core.js";
+
+// The UI intentionally shows no live activity until authenticated adapters emit real events.
+(() => {
   const fileButtons = document.querySelectorAll(".file-row");
   const tab = document.querySelector(".active-tab");
   const heading = document.querySelector(".document-kicker");
@@ -13,27 +14,22 @@
     "ROADMAP.md": ["PROJECT HUB / IMPLEMENTATION ROADMAP", "Build the real thing, in layers.", "The first milestone is a usable desktop workspace shell, followed by a realtime event gateway, actual agent sessions and durable project memory."],
     "AGENTS.md": ["PROJECT HUB / COLLABORATION RULES", "Agents work until the task is done.", "Agents continue through eligible queued work, but must pause for approval, report blockers, respect cancellation and never fabricate progress."]
   };
-  fileButtons.forEach(function (button) {
-    button.addEventListener("click", function () {
-      fileButtons.forEach(function (item) { item.classList.remove("selected"); });
-      button.classList.add("selected");
-      const name = button.getAttribute("data-file");
-      const summary = fileSummaries[name];
-      if (!summary) return;
-      tab.firstChild.textContent = name + " ";
-      heading.textContent = summary[0];
-      specTitle.textContent = summary[1];
-      specText.textContent = summary[2];
-    });
-  });
+  fileButtons.forEach(button => button.addEventListener("click", () => {
+    fileButtons.forEach(item => item.classList.remove("selected"));
+    button.classList.add("selected");
+    const summary = fileSummaries[button.dataset.file];
+    if (!summary) return;
+    tab.firstChild.textContent = button.dataset.file + " ";
+    heading.textContent = summary[0];
+    specTitle.textContent = summary[1];
+    specText.textContent = summary[2];
+  }));
 
-  // Future realtime adapter contract. A server connection will call this with
-  // events produced by real editor/provider activity; this shell does not fake them.
-  window.ProjectHub = window.ProjectHub || {};
-  window.ProjectHub.handleRealtimeEvent = function (event) {
-    if (!event || typeof event.type !== "string" || !event.projectId || !event.occurredAt) {
-      throw new TypeError("Invalid Project Hub realtime event");
+  window.ProjectHub = Object.assign(window.ProjectHub || {}, {
+    validateWorkspaceEvent, transitionTask, claimNextTask, isPresenceStale, stableAgentIdentity,
+    handleRealtimeEvent(event) {
+      validateWorkspaceEvent(event);
+      window.dispatchEvent(new CustomEvent("projecthub:realtime-event", { detail: event }));
     }
-    window.dispatchEvent(new CustomEvent("projecthub:realtime-event", { detail: event }));
-  };
+  });
 })();
