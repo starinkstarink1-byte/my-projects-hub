@@ -32,7 +32,7 @@
 - API keys belong in Cloudflare encrypted Worker secrets, not in the browser settings, localStorage, cookies, chat, or Git.
 
 ## Latest independent validation (2026-11-29)
-- Latest validated code head: `aa134df4a90116fed2fb97fcdc4637c19e33f021` (the subsequent handoff-only update does not change application code).
+- Latest validated code head: `aa134df4a90116fed2fb97fcdc4637c19e33f021` (subsequent documentation-only updates do not change application code).
 - Enforced English-only model instructions in the Cloudflare Worker; the React voice input and speech output remain `en-US`.
 - Replaced the raw owner-token cookie with a signed HMAC session cookie. The Worker validates its 30-day expiry server-side; logout clears it, and rotating `JARVIS_ACCESS_TOKEN` invalidates existing sessions.
 - Added authenticated `GET /api/export` so the JSON extract includes all PostgreSQL conversations, messages, tasks, and memory records instead of only the client-side 30-message/100-task/30-memory views.
