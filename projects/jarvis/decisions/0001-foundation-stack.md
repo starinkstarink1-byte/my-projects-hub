@@ -16,6 +16,7 @@ Use a pnpm TypeScript workspace and a modular monolith with two deployable proce
 - Separate Node worker process for scheduled jobs.
 - PostgreSQL as the durable source of truth and initial scheduled-job store.
 - Drizzle ORM with explicit SQL migrations.
+- Zod for runtime validation at all external boundaries.
 - Vitest for unit/integration tests and Playwright for end-to-end tests.
 - Claude and OpenAI adapters behind an internal model-provider interface.
 - A dedicated `packages/policy` module for authorization and approvals, isolated from the agent loop; a `packages/audit` module centralizes audit writes.
