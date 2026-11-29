@@ -13,6 +13,7 @@ JARVIS is a private, English-first personal assistant with a voice-first desktop
 - **Voice:** browser speech recognition (English US) and speech synthesis; microphone permission is requested only after the user presses the mic button.
 - **Research:** research-intent requests route to Gemini with Google Search grounding; grounded source URLs are shown as clickable links, and ungrounded fallback is labelled.
 - **School organizer:** homework, exams, quizzes, projects, subjects, due dates, and school memories.
+- **Authentication:** owner token is exchanged once for a Secure, HttpOnly, SameSite=Lax session cookie; the token is not stored in localStorage or sessionStorage.
 - **Memory:** PostgreSQL is the source of truth; local browser backup and downloadable JSON memory extract are provided.
 
 ## Run locally
@@ -36,7 +37,7 @@ Add class names and timetable details as memories using the **School / classes**
 
 ## Memory and browser data
 
-PostgreSQL stores conversations, tasks, and memory on the server. Clearing browser cookies/site data may sign you out and erase the browser's local backup or conversation pointer, but it does **not** delete PostgreSQL records. Download **Memory extract** regularly for an independent copy. Never store provider API keys in localStorage, cookies, or frontend code.
+PostgreSQL stores conversations, tasks, and memory on the server. Clearing browser cookies/site data signs you out and may erase the browser's local backup or conversation pointer, but it does **not** delete PostgreSQL records. Download **Memory extract** regularly for an independent copy. Never store provider API keys in localStorage, cookies, or frontend code.
 
 ## Current limitations
 
