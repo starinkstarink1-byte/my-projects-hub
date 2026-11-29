@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createDatabase } from "./db/client.js";
+import { conversations, memoryItems, messages, tasks } from "./db/schema.js";
 import { generate, handleJarvisRequest, type Env } from "./cloudflare-worker.js";
 
 const assets = { fetch: async () => new Response("app") };
@@ -19,7 +21,7 @@ describe("Cloudflare edge runtime", () => {
     expect(response.status).toBe(503);
   });
 
-  it("creates a persistent HttpOnly owner session cookie", async () => {
+  it("creates a signed, expiring HttpOnly owner session cookie", async () => {
     const env = { ASSETS: assets, JARVIS_ACCESS_TOKEN: "owner-secret" } as unknown as Env;
     const login = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", {
       method: "POST", headers: { authorization: "Bearer owner-secret" }
@@ -29,10 +31,27 @@ describe("Cloudflare edge runtime", () => {
     expect(setCookie).toContain("HttpOnly");
     expect(setCookie).toContain("Secure");
     expect(setCookie).toContain("SameSite=Lax");
+    expect(setCookie).not.toContain("owner-secret");
+    expect(setCookie).toMatch(/jarvis_session=v1\.\d+\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}/);
     const cookie = setCookie.split(";")[0] ?? "";
     const session = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { headers: { cookie } }), env);
     expect(session.status).toBe(200);
     expect(await session.json()).toEqual({ authenticated: true });
+
+    const tamperedValue = cookie.endsWith("a") ? cookie.slice(0, -1) + "b" : cookie.slice(0, -1) + "a";
+    const tampered = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { headers: { cookie: tamperedValue } }), env);
+    expect(tampered.status).toBe(401);
+
+    const now = Date.now();
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(now + 31 * 24 * 60 * 60 * 1000);
+      const expired = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { headers: { cookie } }), env);
+      expect(expired.status).toBe(401);
+    } finally {
+      vi.useRealTimers();
+    }
+
     const logout = await handleJarvisRequest(new Request("https://jarvis.test/api/auth/session", { method: "DELETE", headers: { cookie } }), env);
     expect(logout.headers.get("set-cookie")).toContain("Max-Age=0");
   });
@@ -91,6 +110,20 @@ describe("Cloudflare edge runtime", () => {
     expect(result.answer).toContain("Example report");
     expect(result.answer).toContain("https://example.com/report");
   });
+  it("labels Gemini research responses when Search returns no source links", async () => {
+    const env = { GROQ_API_KEY: "g", GOOGLE_GEMINI_API_KEY: "gg", JARVIS_DEFAULT_PROVIDER: "groq" } as unknown as Env;
+    const result = await generate([{ role: "user", content: "Research the latest headset statistics" }], env, async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as { tools?: unknown };
+      expect(body.tools).toEqual([{ googleSearch: {} }]);
+      return new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ text: "An answer without verifiable sources." }] } }]
+      }), { status: 200 });
+    });
+    expect(result.provider).toBe("google");
+    expect(result.answer).toContain("not web-grounded");
+    expect(result.answer).toContain("no verifiable source links");
+  });
+
   it("labels Groq fallback when Gemini Search is unavailable", async () => {
     const env = { GROQ_API_KEY: "g", GOOGLE_GEMINI_API_KEY: "gg", JARVIS_DEFAULT_PROVIDER: "groq" } as unknown as Env;
     let calls = 0;
@@ -103,6 +136,53 @@ describe("Cloudflare edge runtime", () => {
     expect(result.answer).toContain("Gemini HTTP 403");
     expect(result.answer).toContain("not web-grounded");
   });
+  it("exports every PostgreSQL memory, task, conversation, and message row", async () => {
+    const exportRows = {
+      conversations: [{ id: "conversation-1" }, { id: "conversation-2" }],
+      messages: [{ id: "message-1", content: "First message" }, { id: "message-2", content: "Second message" }],
+      tasks: [{ id: "task-1", title: "Biology homework" }],
+      memories: Array.from({ length: 35 }, (_, index) => ({ id: "memory-" + index, content: "Memory " + index }))
+    };
+    const fakeDatabase = {
+      select() {
+        return {
+          from(table: unknown) {
+            if (table === messages) {
+              return {
+                innerJoin() {
+                  return {
+                    where() {
+                      return { orderBy: async () => exportRows.messages.map(row => ({ messages: row })) };
+                    }
+                  };
+                }
+              };
+            }
+            return {
+              where() {
+                return {
+                  orderBy: async () => table === conversations
+                    ? exportRows.conversations
+                    : table === tasks ? exportRows.tasks : exportRows.memories
+                };
+              }
+            };
+          }
+        };
+      }
+    } as unknown as ReturnType<typeof createDatabase>;
+    const env = { ASSETS: assets, DATABASE_URL: "postgres://test", JARVIS_ACCESS_TOKEN: "owner-secret" } as unknown as Env;
+    const response = await handleJarvisRequest(new Request("https://jarvis.test/api/export", {
+      headers: { authorization: "Bearer owner-secret" }
+    }), env, fetch, () => fakeDatabase);
+    expect(response.status).toBe(200);
+    const body = await response.json() as { conversations: unknown[]; messages: unknown[]; tasks: unknown[]; memories: unknown[] };
+    expect(body.conversations).toHaveLength(2);
+    expect(body.messages).toHaveLength(2);
+    expect(body.tasks).toHaveLength(1);
+    expect(body.memories).toHaveLength(35);
+  });
+
   it("serves the built web assets for application routes", async () => {
     const env = { ASSETS: { fetch: async () => new Response("react app") } } as unknown as Env;
     const response = await handleJarvisRequest(new Request("https://jarvis.test/"), env);
