@@ -2,24 +2,27 @@
 
 Milestones are sequential. Do not start the next milestone until the current one passes its automated checks and the owner accepts the visible behavior.
 
-## M0 — Foundation (current)
+## M0 — Foundation (complete)
 - [x] Confirm existing My Project Hub repository and collaboration rules.
 - [x] Create isolated `jarvis/foundation` branch.
 - [x] Add project charter, architecture, security baseline, roadmap, ADR, and handoff.
 - [x] Resolve Claude's final-review blockers and complete ChatGPT lead review.
-- [ ] Open a pull request; do not merge without owner review.
+- [x] Open draft pull requests; do not merge without owner review.
 
 **Exit criteria:** docs agree on scope, stack, security boundaries, and deferred costs; changes are limited to `projects/jarvis/` plus the single parent project-index entry; Claude and ChatGPT reviews pass.
 
-## M1 — Runnable skeleton
-- Workspace/package configuration, strict TypeScript, lint/format, CI.
-- React dashboard shell with navigation and responsive desktop layout.
-- Fastify API with health/readiness endpoints and validated configuration.
-- PostgreSQL connection, first migration, repository layer.
-- Worker process boots and reports health.
-- Local development guide and safe `.env.example`.
+## M1 — Runnable application and cloud slice (in progress)
+- [x] pnpm workspace, strict TypeScript defaults, CI workflows.
+- [x] React + Vite desktop application and bounded spherical energy orb.
+- [x] Fastify local API with validated chat input and health endpoint.
+- [x] Groq + Google Gemini OpenAI-compatible provider adapters with fallback tests.
+- [x] Cloudflare Worker entrypoint serving React assets and private chat/health routes.
+- [x] Wrangler config, safe environment template, and worker process skeleton.
+- [ ] Cloudflare first deployment and live health/chat verification.
+- [ ] PostgreSQL connection, first migration, and repository layer.
+- [ ] Run clean workspace build/typecheck/test and pass CI on the exact deployment commit.
 
-**Acceptance:** clean install/build/test; API and worker start locally; migration applies and rolls back in test DB; no secrets tracked.
+**Acceptance:** clean install/build/typecheck/test; API and worker start; Cloudflare health and authenticated chat pass; database migration applies and rolls back; no secrets tracked.
 
 ## M2 — Identity and core workspace
 - Single-owner authentication with secure session handling.
