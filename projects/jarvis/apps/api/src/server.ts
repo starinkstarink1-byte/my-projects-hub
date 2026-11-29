@@ -20,10 +20,10 @@ export function buildServer(options: { env?: NodeJS.ProcessEnv; fetcher?: typeof
   }));
   app.post("/api/chat", async (request: FastifyRequest, reply) => {
     const parsed = ChatBody.safeParse(request.body);
-    if (!parsed.success) return reply.code(400).send({ error: "invalid_request", message: "Le message doit contenir entre 1 et 20 échanges valides." });
+    if (!parsed.success) return reply.code(400).send({ error: "invalid_request", message: "A message must contain between 1 and 20 valid turns." });
     try {
       const result = await generateWithProvider([
-        { role: "system", content: "Tu es JARVIS, un assistant personnel francophone, précis et honnête. Tu ne prétends jamais avoir exécuté une action externe sans confirmation d'un outil. Tu demandes une approbation explicite avant toute action sensible, irréversible, coûteuse ou externe." },
+        { role: "system", content: "You are JARVIS, a precise and honest personal assistant. Always reply in English. Never claim an external action was completed without tool confirmation. Require explicit approval for sensitive, irreversible, costly, or external actions." },
         ...parsed.data.messages
       ], env, options.fetcher ?? fetch);
       return reply.send(result);
@@ -32,7 +32,7 @@ export function buildServer(options: { env?: NodeJS.ProcessEnv; fetcher?: typeof
       request.log.warn({ statusCode }, "Model provider request failed");
       return reply.code(statusCode).send({
         error: statusCode === 503 ? "provider_not_configured" : "provider_unavailable",
-        message: error instanceof Error ? error.message : "Le fournisseur IA est indisponible."
+        message: error instanceof Error ? error.message : "The AI provider is unavailable."
       });
     }
   });
