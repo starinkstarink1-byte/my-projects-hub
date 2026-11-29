@@ -74,6 +74,18 @@ describe("Cloudflare edge runtime", () => {
     expect(result.answer).toContain("Example report");
     expect(result.answer).toContain("https://example.com/report");
   });
+  it("labels Groq fallback when Gemini Search is unavailable", async () => {
+    const env = { GROQ_API_KEY: "g", GOOGLE_GEMINI_API_KEY: "gg", JARVIS_DEFAULT_PROVIDER: "groq" } as unknown as Env;
+    let calls = 0;
+    const result = await generate([{ role: "user", content: "Research the latest headset statistics" }], env, async (_url, init) => {
+      calls += 1;
+      if (calls === 1) return new Response(JSON.stringify({ error: { message: "Search not enabled" } }), { status: 403 });
+      return new Response(JSON.stringify({ choices: [{ message: { content: "Fallback summary." } }] }), { status: 200 });
+    });
+    expect(result.provider).toBe("groq");
+    expect(result.answer).toContain("Gemini HTTP 403");
+    expect(result.answer).toContain("not web-grounded");
+  });
   it("serves the built web assets for application routes", async () => {
     const env = { ASSETS: { fetch: async () => new Response("react app") } } as unknown as Env;
     const response = await handleJarvisRequest(new Request("https://jarvis.test/"), env);
