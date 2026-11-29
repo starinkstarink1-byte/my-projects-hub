@@ -279,6 +279,12 @@ export default function App() {
           <div className="top-meta"><span className={health ? "live-dot" : "offline-dot"} />{health ? "ONLINE" : "CONNECTING"}<span className="top-separator" />{providers.length ? providers.join(" + ") : "WAITING FOR PROVIDER"}</div>
         </header>
 
+        {!accessToken && <form className="auth-inline" onSubmit={event => { event.preventDefault(); void saveAccess(); }}>
+          <div><strong>Connect your private workspace</strong><span>Your memory is safe on the server. Sign in once to restore it in this browser.</span></div>
+          <input type="password" autoComplete="off" aria-label="JARVIS access token" placeholder="Paste your JARVIS access token" value={tokenDraft} onChange={event => setTokenDraft(event.target.value)} />
+          <button type="submit" disabled={!tokenDraft.trim()}>Connect</button>
+        </form>}
+
         <section className="hero" aria-label="JARVIS assistant">
           <div className="hero-topline"><span className="brand-pill">✦ JARVIS INTELLIGENCE</span><span className="system-pill"><i className={health ? "live-dot" : "offline-dot"} />{health ? "SYSTEM READY" : "CONNECTING"}</span></div>
           <div className={"orb-stage " + (status === "thinking" || listening || status === "speaking" ? "orb-active" : "")} aria-label="Animated JARVIS energy sphere">
